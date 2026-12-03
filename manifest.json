@@ -10,7 +10,7 @@
 "theme_color": "#121214",
 "icons": [
 {
-"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2318181b'/%3E%3Cpath d='M256 76 C355 76 420 140 420 230 C420 330 315 436 256 436 C197 436 92 330 92 230 C92 140 157 76 256 76 Z' fill='%23f59e0b'/%3E%3Cline x1='150' y1='190' x2='362' y2='190' stroke='%2318181b' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='165' y1='235' x2='347' y2='235' stroke='%2318181b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='185' y1='280' x2='327' y2='280' stroke='%2318181b' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='235' r='22' fill='%f3f3f3'/%3E%3C/svg%3E",
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='412' height='412' rx='112' fill='%2318181b'/%3E%3Cpath d='M256 76 C355 76 420 140 420 230 C420 330 315 436 256 436 C197 436 92 330 92 230 C92 140 157 76 256 76 Z' fill='%23f59e0b'/%3E%3Cline x1='150' y1='190' x2='362' y2='190' stroke='%2318181b' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='165' y1='235' x2='347' y2='235' stroke='%2318181b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='185' y1='280' x2='327' y2='280' stroke='%2318181b' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='235' r='22' fill='%f3f3f3'/%3E%3C/svg%3E",
 "sizes": "192x192",
 "type": "image/svg+xml",
 "purpose": "any maskable"
