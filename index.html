@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="FretboardPro">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2318181b'/%3E%3Cpath d='M256 76 C355 76 420 140 420 230 C420 330 315 436 256 436 C197 436 92 330 92 230 C92 140 157 76 256 76 Z' fill='%23f59e0b'/%3E%3Cline x1='150' y1='190' x2='362' y2='190' stroke='%2318181b' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='165' y1='235' x2='347' y2='235' stroke='%2318181b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='185' y1='280' x2='327' y2='280' stroke='%2318181b' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='235' r='22' fill='%23fef3c7'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%2318181b'/%3E%3Cg transform='translate(256 256) scale(0.66) translate(-256 -256)'%3E%3Cpath d='M256 76 C355 76 420 140 420 230 C420 330 315 436 256 436 C197 436 92 330 92 230 C92 140 157 76 256 76 Z' fill='%23f3f3f3'/%3E%3Cline x1='150' y1='190' x2='362' y2='190' stroke='%2318181b' stroke-width='12' stroke-linecap='round'/%3E%3Cline x1='165' y1='235' x2='347' y2='235' stroke='%2318181b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='185' y1='280' x2='327' y2='280' stroke='%2318181b' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='235' r='22' fill='%2318181b'/%3E%3C/g%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js for realistic guitar sound synthesis -->
@@ -234,7 +234,7 @@
         <!-- Interactive Fret Numbers Top Bar -->
         <div class="flex items-center w-full mb-1 gap-1">
             <div id="fret-numbers-bar" class="flex-1 flex items-center text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
-                <!-- Dynamically populated to match exact fret proportions; tappable to change range -->
+                <!-- Dynamically populated to match exact fret proportions; tappable to change display width -->
             </div>
             <button id="expand-frets-btn" type="button" title="15フレットまで表示して選択" class="hidden shrink-0 px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[10px] font-bold text-amber-400 active:scale-95 transition">
                 +15F
@@ -249,10 +249,10 @@
         <!-- Active Filter Summary Pill -->
         <div class="flex items-center justify-between px-1 mt-1 text-[10px] text-zinc-500">
             <div id="active-filters-text" class="truncate">
-                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜11フレット
+                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜11フレット (表示: 11F)
             </div>
             <div class="hidden sm:block shrink-0 ml-2">
-                ※上のフレット番号タップで範囲変更可
+                ※上のフレット番号タップで表示幅変更（暗い部分は出題範囲外）
             </div>
         </div>
     </main>
@@ -375,7 +375,8 @@
             selectedStrings: [2, 3, 4, 5],
             excludeAccidentals: true,
             excludeOpenStrings: true,
-            maxFret: 11,
+            displayMaxFret: 11, // Neck visual display width (5..15)
+            quizMaxFret: 11,    // Question generation max fret (<= displayMaxFret)
             soundEnabled: true,
             scoreCorrect: 0,
             scoreStreak: 0,
@@ -455,18 +456,23 @@
             wrapper.innerHTML = '';
             numbersBar.innerHTML = '';
 
-            // Show "+15F" quick-expand button whenever current maxFret is less than 15
+            // Ensure quizMaxFret never exceeds visible displayMaxFret
+            if (state.quizMaxFret > state.displayMaxFret) {
+                state.quizMaxFret = state.displayMaxFret;
+            }
+
+            // Show "+15F" quick-expand button whenever current displayMaxFret is less than 15
             if (expandBtn) {
-                if (state.maxFret < 15) {
+                if (state.displayMaxFret < 15) {
                     expandBtn.classList.remove('hidden');
                 } else {
                     expandBtn.classList.add('hidden');
                 }
             }
 
-            const widths = calculateFretWidths(state.maxFret);
+            const widths = calculateFretWidths(state.displayMaxFret);
 
-            // 1. Render Interactive Top Fret Number Labels
+            // 1. Render Interactive Top Fret Number Labels (Controls Visual Display Width Only)
             widths.forEach((w, fretIndex) => {
                 const numCell = document.createElement('button');
                 numCell.type = 'button';
@@ -475,7 +481,7 @@
 
                 if (fretIndex === 0) {
                     numCell.textContent = '開放';
-                    numCell.title = 'タップで開放弦のオン/オフを切替';
+                    numCell.title = 'タップで開放弦の出題オン/オフを切替';
                     if (state.excludeOpenStrings) {
                         numCell.classList.add('text-zinc-500', 'line-through', 'hover:text-zinc-300');
                     } else {
@@ -486,32 +492,44 @@
                         updateFilterSummaryText();
                         renderFretboard();
                         generateNextQuestion();
-                        showFeedbackBadge(state.excludeOpenStrings ? '開放弦: オフ' : '開放弦: オン', true);
                     });
                 } else {
                     numCell.textContent = fretIndex;
-                    const isSelectableMax = fretIndex >= 5;
-                    const isCurrentMax = fretIndex === state.maxFret;
+                    const isSelectableDisplay = fretIndex >= 5;
+                    const isCurrentDisplayMax = fretIndex === state.displayMaxFret;
+                    const isOutOfQuizRange = fretIndex > state.quizMaxFret;
 
-                    if (isCurrentMax) {
-                        numCell.classList.add('bg-amber-500', 'text-zinc-950', 'font-black', 'shadow-sm');
-                        numCell.title = `現在の最大フレット (${fretIndex}F)`;
+                    if (isCurrentDisplayMax) {
+                        numCell.classList.add('bg-zinc-700', 'text-white', 'font-black', 'border', 'border-zinc-500');
+                        numCell.title = `現在の表示幅 (${fretIndex}Fまで表示中)`;
+                    } else if (isOutOfQuizRange) {
+                        numCell.classList.add('text-zinc-600');
                     } else if ([3, 5, 7, 9, 12, 15].includes(fretIndex)) {
-                        numCell.classList.add('text-zinc-200', 'font-extrabold');
+                        numCell.classList.add('text-amber-400', 'font-extrabold');
                     }
 
-                    if (isSelectableMax) {
-                        if (!isCurrentMax) {
-                            numCell.classList.add('hover:bg-zinc-800', 'hover:text-amber-300');
+                    if (isSelectableDisplay) {
+                        if (!isCurrentDisplayMax) {
+                            numCell.classList.add('hover:bg-zinc-800', 'hover:text-zinc-200');
                         }
-                        numCell.title = `タップで最大${fretIndex}フレットに変更`;
+                        numCell.title = `タップで表示を${fretIndex}フレットまでに変更`;
                         numCell.addEventListener('click', () => {
-                            if (state.maxFret === fretIndex) return;
-                            state.maxFret = fretIndex;
+                            if (state.displayMaxFret === fretIndex) return;
+                            const prevQuizMax = state.quizMaxFret;
+                            state.displayMaxFret = fretIndex;
+
+                            // If quiz range became hidden beyond new display width, clamp it
+                            let clamped = false;
+                            if (state.quizMaxFret > state.displayMaxFret) {
+                                state.quizMaxFret = state.displayMaxFret;
+                                clamped = true;
+                            }
+
                             updateFilterSummaryText();
                             renderFretboard();
-                            generateNextQuestion();
-                            showFeedbackBadge(`最大 ${fretIndex}F に変更`, true);
+                            if (clamped && prevQuizMax !== state.quizMaxFret) {
+                                generateNextQuestion();
+                            }
                         });
                     } else {
                         numCell.classList.add('cursor-default');
@@ -567,9 +585,11 @@
                     cell.dataset.string = strCfg.stringNum;
                     cell.dataset.fret = fretIndex;
 
-                    // Subtle shading for open string zone (0 fret)
+                    // Visual shading for open string zone (0 fret) or out-of-quiz-range frets
                     if (fretIndex === 0) {
                         cell.classList.add('bg-black/30');
+                    } else if (fretIndex > state.quizMaxFret) {
+                        cell.classList.add('bg-black/45');
                     }
 
                     // Fret wire or Bone nut on the right edge of the cell
@@ -612,11 +632,12 @@
             const stringNum = state.selectedStrings[Math.floor(Math.random() * state.selectedStrings.length)];
             const strCfg = STRINGS_CONFIG.find(s => s.stringNum === stringNum);
 
-            // 2. Build valid candidate frets on this string
+            // 2. Build valid candidate frets on this string (restricted by quizMaxFret AND visible displayMaxFret)
             const minFret = state.excludeOpenStrings ? 1 : 0;
+            const effectiveMaxFret = Math.min(state.quizMaxFret, state.displayMaxFret);
             let validFrets = [];
 
-            for (let f = minFret; f <= state.maxFret; f++) {
+            for (let f = minFret; f <= effectiveMaxFret; f++) {
                 const midi = strCfg.openMidi + f;
                 const pitchClass = midi % 12;
                 const noteInfo = PITCH_CLASSES[pitchClass];
@@ -685,8 +706,10 @@
                 stringLine.classList.add('vibrating');
             }
 
-            // Check correctness: Must match BOTH the requested string AND the target pitch class
+            // Check correctness: Must match BOTH the requested string AND the target pitch class, within quiz range
+            const effectiveMaxFret = Math.min(state.quizMaxFret, state.displayMaxFret);
             const isOpenViolated = state.excludeOpenStrings && tappedFret === 0;
+            const isAboveQuizRange = tappedFret > effectiveMaxFret;
             const isCorrectString = tappedString === state.currentQuestion.stringNum;
             const isCorrectPitch = tappedPitchClass === state.currentQuestion.targetPitchClass;
 
@@ -695,7 +718,7 @@
                 ? tappedNoteObj.sharp
                 : (state.currentQuestion.displayNote.includes('♭') ? tappedNoteObj.flat : tappedNoteObj.sharp);
 
-            if (isCorrectString && isCorrectPitch && !isOpenViolated) {
+            if (isCorrectString && isCorrectPitch && !isOpenViolated && !isAboveQuizRange) {
                 // CORRECT!
                 state.isTransitioning = true;
                 state.scoreCorrect++;
@@ -720,6 +743,8 @@
                 let reason = `${tappedString}弦 ${tappedFret}F (${tappedLabel})`;
                 if (isOpenViolated) {
                     reason = '開放弦は除外中';
+                } else if (isAboveQuizRange) {
+                    reason = `出題範囲外 (${effectiveMaxFret}Fまで)`;
                 } else if (!isCorrectString) {
                     reason = `${tappedString}弦をタップ中`;
                 }
@@ -777,7 +802,7 @@
                 : `${sortedStrings.join(', ')}弦`;
             const accText = state.excludeAccidentals ? '幹音のみ (#・♭除外)' : '全音名 (#・♭含む)';
             const minFret = state.excludeOpenStrings ? 1 : 0;
-            const fretText = `${minFret}〜${state.maxFret}フレット`;
+            const fretText = `${minFret}〜${state.quizMaxFret}フレット (表示: ${state.displayMaxFret}F)`;
 
             document.getElementById('active-filters-text').textContent =
                 `出題範囲: ${strText} / ${accText} / ${fretText}`;
@@ -820,15 +845,13 @@
             maxFretSlider.addEventListener('input', updateFretLabel);
             openCheckbox.addEventListener('change', updateFretLabel);
 
-            // Quick expand to 15 frets button in top fret bar
+            // Quick expand to 15 frets display button in top fret bar (does NOT change quizMaxFret)
             const expandBtn = document.getElementById('expand-frets-btn');
             if (expandBtn) {
                 expandBtn.addEventListener('click', () => {
-                    state.maxFret = 15;
+                    state.displayMaxFret = 15;
                     updateFilterSummaryText();
                     renderFretboard();
-                    generateNextQuestion();
-                    showFeedbackBadge('最大 15F に変更', true);
                 });
             }
 
@@ -847,7 +870,7 @@
 
                 document.getElementById('opt-exclude-accidentals').checked = state.excludeAccidentals;
                 document.getElementById('opt-exclude-open').checked = state.excludeOpenStrings;
-                document.getElementById('opt-max-fret').value = state.maxFret;
+                document.getElementById('opt-max-fret').value = state.quizMaxFret;
                 updateFretLabel();
 
                 document.getElementById('string-error').classList.add('hidden');
@@ -873,7 +896,12 @@
                 state.selectedStrings = chosenStrings;
                 state.excludeAccidentals = document.getElementById('opt-exclude-accidentals').checked;
                 state.excludeOpenStrings = document.getElementById('opt-exclude-open').checked;
-                state.maxFret = parseInt(document.getElementById('opt-max-fret').value, 10);
+                state.quizMaxFret = parseInt(document.getElementById('opt-max-fret').value, 10);
+
+                // If user sets quizMaxFret higher than current display width, expand display so target frets are visible
+                if (state.quizMaxFret > state.displayMaxFret) {
+                    state.displayMaxFret = state.quizMaxFret;
+                }
 
                 document.getElementById('settings-modal').classList.add('hidden');
                 updateFilterSummaryText();
