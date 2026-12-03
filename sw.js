@@ -2,7 +2,7 @@
  * Service Worker for Fretboard Pro
  * Caches app shell and external libraries for offline practice
  */
-const CACHE_NAME = 'fretboard-pro-v2';
+const CACHE_NAME = 'fretboard-pro-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
