@@ -4,7 +4,7 @@
 "description": "スマホ横画面で実物に近いフレット幅のネックをタップして音名を当てるトレーニングアプリ",
 "start_url": "./index.html",
 "scope": "./",
-"display": "fullscreen",
+"display": "standalone",
 "orientation": "landscape",
 "background_color": "#121214",
 "theme_color": "#121214",
