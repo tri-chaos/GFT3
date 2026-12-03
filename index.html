@@ -201,9 +201,9 @@
         <div class="flex items-center gap-3 bg-zinc-950 px-4 py-1 rounded-lg border border-zinc-800 shadow-inner">
             <span class="text-xs text-zinc-400 font-semibold">問題:</span>
             <div class="flex items-baseline gap-1.5">
-                <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
+                <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">3弦</span>
                 <span class="text-xs text-zinc-500">の</span>
-                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center">G</span>
+                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center">C</span>
             </div>
             <span id="feedback-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full"></span>
         </div>
@@ -231,9 +231,14 @@
 
     <!-- Main Guitar Neck Area -->
     <main class="flex-1 flex flex-col justify-center my-1.5 relative min-h-0">
-        <!-- Fret Numbers Top Bar -->
-        <div id="fret-numbers-bar" class="flex w-full px-1 mb-1 text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
-            <!-- Dynamically populated to match exact fret proportions -->
+        <!-- Interactive Fret Numbers Top Bar -->
+        <div class="flex items-center w-full mb-1 gap-1">
+            <div id="fret-numbers-bar" class="flex-1 flex items-center text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
+                <!-- Dynamically populated to match exact fret proportions; tappable to change range -->
+            </div>
+            <button id="expand-frets-btn" type="button" title="15フレットまで表示して選択" class="hidden shrink-0 px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[10px] font-bold text-amber-400 active:scale-95 transition">
+                +15F
+            </button>
         </div>
 
         <!-- Realistic Fretboard Container -->
@@ -244,10 +249,10 @@
         <!-- Active Filter Summary Pill -->
         <div class="flex items-center justify-between px-1 mt-1 text-[10px] text-zinc-500">
             <div id="active-filters-text" class="truncate">
-                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜15フレット
+                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜11フレット
             </div>
-            <div>
-                ※実物のスケール比 (12フレットで半分の幅) を再現
+            <div class="hidden sm:block shrink-0 ml-2">
+                ※上のフレット番号タップで範囲変更可
             </div>
         </div>
     </main>
@@ -298,7 +303,7 @@
                     <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-800/60 border border-zinc-700/60 cursor-pointer hover:bg-zinc-800 transition">
                         <div>
                             <div class="font-bold text-zinc-200">開放弦 (0フレット) を除外</div>
-                            <div class="text-xs text-zinc-400">1〜12フレットから出題</div>
+                            <div class="text-xs text-zinc-400">1フレット以降から出題</div>
                         </div>
                         <input type="checkbox" id="opt-exclude-open" class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
                     </label>
@@ -308,11 +313,11 @@
                 <div class="pt-2 border-t border-zinc-800/80">
                     <div class="flex justify-between items-center mb-1.5">
                         <label class="font-bold text-zinc-200">出題フレット範囲</label>
-                        <span id="fret-range-label" class="text-xs font-bold text-amber-400">1 〜 15 フレット</span>
+                        <span id="fret-range-label" class="text-xs font-bold text-amber-400">1 〜 11 フレット</span>
                     </div>
                     <div class="flex items-center gap-3">
                         <span class="text-xs text-zinc-400">最大:</span>
-                        <input type="range" id="opt-max-fret" min="5" max="15" value="15" class="flex-1 accent-amber-500 cursor-pointer">
+                        <input type="range" id="opt-max-fret" min="5" max="15" value="11" class="flex-1 accent-amber-500 cursor-pointer">
                     </div>
                 </div>
             </div>
@@ -370,7 +375,7 @@
             selectedStrings: [2, 3, 4, 5],
             excludeAccidentals: true,
             excludeOpenStrings: true,
-            maxFret: 15,
+            maxFret: 11,
             soundEnabled: true,
             scoreCorrect: 0,
             scoreStreak: 0,
@@ -441,28 +446,75 @@
         }
 
         /**
-         * Render the realistic guitar fretboard & top fret number ruler
+         * Render the realistic guitar fretboard & interactive top fret number ruler
          */
         function renderFretboard() {
             const wrapper = document.getElementById('fretboard-wrapper');
             const numbersBar = document.getElementById('fret-numbers-bar');
+            const expandBtn = document.getElementById('expand-frets-btn');
             wrapper.innerHTML = '';
             numbersBar.innerHTML = '';
 
+            // Show "+15F" quick-expand button whenever current maxFret is less than 15
+            if (expandBtn) {
+                if (state.maxFret < 15) {
+                    expandBtn.classList.remove('hidden');
+                } else {
+                    expandBtn.classList.add('hidden');
+                }
+            }
+
             const widths = calculateFretWidths(state.maxFret);
 
-            // 1. Render Top Fret Number Labels
+            // 1. Render Interactive Top Fret Number Labels
             widths.forEach((w, fretIndex) => {
-                const numCell = document.createElement('div');
+                const numCell = document.createElement('button');
+                numCell.type = 'button';
                 numCell.style.width = `${w}%`;
-                numCell.className = 'text-center shrink-0';
+                numCell.className = 'text-center shrink-0 py-0.5 rounded transition cursor-pointer active:scale-95';
+
                 if (fretIndex === 0) {
                     numCell.textContent = '開放';
-                    numCell.classList.add('text-amber-500/90');
+                    numCell.title = 'タップで開放弦のオン/オフを切替';
+                    if (state.excludeOpenStrings) {
+                        numCell.classList.add('text-zinc-500', 'line-through', 'hover:text-zinc-300');
+                    } else {
+                        numCell.classList.add('text-amber-400', 'font-extrabold', 'bg-amber-500/15', 'border', 'border-amber-500/40');
+                    }
+                    numCell.addEventListener('click', () => {
+                        state.excludeOpenStrings = !state.excludeOpenStrings;
+                        updateFilterSummaryText();
+                        renderFretboard();
+                        generateNextQuestion();
+                        showFeedbackBadge(state.excludeOpenStrings ? '開放弦: オフ' : '開放弦: オン', true);
+                    });
                 } else {
                     numCell.textContent = fretIndex;
-                    if ([3, 5, 7, 9, 12, 15].includes(fretIndex)) {
+                    const isSelectableMax = fretIndex >= 5;
+                    const isCurrentMax = fretIndex === state.maxFret;
+
+                    if (isCurrentMax) {
+                        numCell.classList.add('bg-amber-500', 'text-zinc-950', 'font-black', 'shadow-sm');
+                        numCell.title = `現在の最大フレット (${fretIndex}F)`;
+                    } else if ([3, 5, 7, 9, 12, 15].includes(fretIndex)) {
                         numCell.classList.add('text-zinc-200', 'font-extrabold');
+                    }
+
+                    if (isSelectableMax) {
+                        if (!isCurrentMax) {
+                            numCell.classList.add('hover:bg-zinc-800', 'hover:text-amber-300');
+                        }
+                        numCell.title = `タップで最大${fretIndex}フレットに変更`;
+                        numCell.addEventListener('click', () => {
+                            if (state.maxFret === fretIndex) return;
+                            state.maxFret = fretIndex;
+                            updateFilterSummaryText();
+                            renderFretboard();
+                            generateNextQuestion();
+                            showFeedbackBadge(`最大 ${fretIndex}F に変更`, true);
+                        });
+                    } else {
+                        numCell.classList.add('cursor-default');
                     }
                 }
                 numbersBar.appendChild(numCell);
@@ -634,7 +686,6 @@
             }
 
             // Check correctness: Must match BOTH the requested string AND the target pitch class
-            // (Note: On 12-fret+ boards, e.g., 0 fret and 12 fret have the same pitch class; both are musically valid unless open string is excluded!)
             const isOpenViolated = state.excludeOpenStrings && tappedFret === 0;
             const isCorrectString = tappedString === state.currentQuestion.stringNum;
             const isCorrectPitch = tappedPitchClass === state.currentQuestion.targetPitchClass;
@@ -768,6 +819,18 @@
 
             maxFretSlider.addEventListener('input', updateFretLabel);
             openCheckbox.addEventListener('change', updateFretLabel);
+
+            // Quick expand to 15 frets button in top fret bar
+            const expandBtn = document.getElementById('expand-frets-btn');
+            if (expandBtn) {
+                expandBtn.addEventListener('click', () => {
+                    state.maxFret = 15;
+                    updateFilterSummaryText();
+                    renderFretboard();
+                    generateNextQuestion();
+                    showFeedbackBadge('最大 15F に変更', true);
+                });
+            }
 
             // Open / Close Modal
             document.getElementById('open-settings-btn').addEventListener('click', () => {
