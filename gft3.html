@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Guitar Fretboard Trainer - ギター指板音名トレーニング</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for realistic guitar sound synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #121214;
+            color: #f4f4f5;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden; /* Prevent scrolling on mobile landscape */
+            touch-action: manipulation;
+        }
+
+        /* Rosewood Fretboard Texture */
+        .fretboard-wood {
+            background: linear-gradient(180deg, #3e2723 0%, #2b1815 45%, #3a221e 80%, #241310 100%);
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8), 0 10px 25px rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+
+        /* Subtle wood grain overlay */
+        .fretboard-wood::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.08) 0px,
+                rgba(0, 0, 0, 0.08) 2px,
+                transparent 2px,
+                transparent 6px
+            );
+            pointer-events: none;
+        }
+
+        /* Metallic Fret Wire */
+        .fret-wire {
+            background: linear-gradient(90deg, #71717a 0%, #e4e4e7 45%, #ffffff 55%, #52525b 100%);
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.7);
+            width: 4px;
+            height: 100%;
+            position: absolute;
+            right: 0;
+            top: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Bone Nut (0 Fret) */
+        .guitar-nut {
+            background: linear-gradient(90deg, #d6d3d1 0%, #fafaf9 50%, #a8a29e 100%);
+            box-shadow: 3px 0 6px rgba(0, 0, 0, 0.85);
+            width: 8px;
+            height: 100%;
+            position: absolute;
+            right: 0;
+            top: 0;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        /* Pearloid Inlay Dots */
+        .inlay-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e4e4e7 40%, #a1a1aa 85%, #71717a 100%);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.8);
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Guitar Strings */
+        .guitar-string {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 20;
+            transition: transform 0.05s ease;
+        }
+
+        /* Wound Strings (6th, 5th, 4th) */
+        .string-wound {
+            background: repeating-linear-gradient(
+                90deg,
+                #d97706 0px,
+                #f59e0b 1.5px,
+                #78350f 3px
+            );
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Plain Steel Strings (3rd, 2nd, 1st) */
+        .string-plain {
+            background: linear-gradient(180deg, #f4f4f5 0%, #a1a1aa 60%, #52525b 100%);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Tap Zone Feedback */
+        .tap-zone {
+            position: relative;
+            z-index: 30;
+            cursor: pointer;
+        }
+        .tap-zone:active {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Note Marker Animation */
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+            70% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .note-marker {
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        /* String Vibrate Animation */
+        @keyframes vibrate {
+            0%, 100% { transform: translateY(-50%); }
+            25% { transform: translateY(calc(-50% - 2px)); }
+            75% { transform: translateY(calc(-50% + 2px)); }
+        }
+        .vibrating {
+            animation: vibrate 0.08s linear 4;
+        }
+
+        /* Portrait Warning Overlay */
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            #portrait-warning {
+                display: flex !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-3 bg-zinc-950">
+
+    <!-- Portrait Orientation Prompt for Mobile -->
+    <div id="portrait-warning" class="hidden fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center">
+        <div class="w-16 h-16 mb-4 text-amber-400 animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-full h-full">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+        </div>
+        <h2 class="text-xl font-bold text-white mb-2">スマホを横向きにしてください</h2>
+        <p class="text-sm text-zinc-400 mb-6">リアルなフレット幅のギターネックを快適に操作するため、横画面（ランドスケープ）でのプレイを推奨しています。</p>
+        <button onclick="document.getElementById('portrait-warning').style.setProperty('display', 'none', 'important')" class="px-4 py-2 bg-zinc-800 text-zinc-300 rounded-lg text-xs border border-zinc-700">
+            このまま続ける
+        </button>
+    </div>
+
+    <!-- Top Header / HUD (Compact for Landscape) -->
+    <header class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5 shadow-lg shrink-0">
+        <!-- App Title & Sound / Fullscreen Toggles -->
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
+                <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-zinc-200">FRETBOARD<span class="text-amber-500">PRO</span></h1>
+            </div>
+            <button id="sound-toggle" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition" title="音声オン/オフ">
+                <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" />
+                </svg>
+                <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden text-zinc-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+            <button id="fullscreen-toggle" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition" title="全画面表示切替">
+                <svg id="icon-fs-enter" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <svg id="icon-fs-exit" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Target Prompt Display (Center) -->
+        <div class="flex items-center gap-3 bg-zinc-950 px-4 py-1 rounded-lg border border-zinc-800 shadow-inner">
+            <span class="text-xs text-zinc-400 font-semibold">問題:</span>
+            <div class="flex items-baseline gap-1.5">
+                <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
+                <span class="text-xs text-zinc-500">の</span>
+                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center">G</span>
+            </div>
+            <span id="feedback-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full"></span>
+        </div>
+
+        <!-- Score & Settings Button -->
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 text-xs">
+                <div class="bg-zinc-800/80 px-2.5 py-1 rounded-md border border-zinc-700/50">
+                    <span class="text-zinc-400">正解:</span>
+                    <span id="score-correct" class="font-bold text-emerald-400 ml-0.5">0</span>
+                </div>
+                <div class="bg-zinc-800/80 px-2.5 py-1 rounded-md border border-zinc-700/50 hidden sm:block">
+                    <span class="text-zinc-400">連続:</span>
+                    <span id="score-streak" class="font-bold text-amber-400 ml-0.5">0</span>
+                </div>
+            </div>
+            <button id="open-settings-btn" class="flex items-center gap-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+                </svg>
+                <span>設定</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Guitar Neck Area -->
+    <main class="flex-1 flex flex-col justify-center my-1.5 relative min-h-0">
+        <!-- Fret Numbers Top Bar -->
+        <div id="fret-numbers-bar" class="flex w-full px-1 mb-1 text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
+            <!-- Dynamically populated to match exact fret proportions -->
+        </div>
+
+        <!-- Realistic Fretboard Container -->
+        <div id="fretboard-wrapper" class="w-full flex-1 max-h-[260px] rounded-r-xl rounded-l-md overflow-hidden border-2 border-zinc-800 fretboard-wood flex flex-col relative">
+            <!-- Fretboard grid & strings will be generated here -->
+        </div>
+
+        <!-- Active Filter Summary Pill -->
+        <div class="flex items-center justify-between px-1 mt-1 text-[10px] text-zinc-500">
+            <div id="active-filters-text" class="truncate">
+                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜15フレット
+            </div>
+            <div>
+                ※実物のスケール比 (12フレットで半分の幅) を再現
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg p-4 sm:p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <span class="w-2 h-5 bg-amber-500 rounded-full"></span>
+                    出題オプション設定
+                </h2>
+                <button id="close-settings-btn" class="text-zinc-400 hover:text-white p-1 rounded-lg bg-zinc-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <!-- Option 1: String Selection -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="font-bold text-zinc-200">出題する弦の指定</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="selectAllStrings(true)" class="text-xs px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300">全選択</button>
+                            <button type="button" onclick="selectBassStrings()" class="text-xs px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300">5・6弦のみ</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-6 gap-2" id="string-checkboxes">
+                        <!-- 1st to 6th string toggles -->
+                    </div>
+                    <p id="string-error" class="hidden text-xs text-rose-400 mt-1">※少なくとも1本の弦を選択してください。</p>
+                </div>
+
+                <!-- Option 2: Accidentals (# / b) & Open Strings -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800/80">
+                    <!-- Exclude Accidentals -->
+                    <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-800/60 border border-zinc-700/60 cursor-pointer hover:bg-zinc-800 transition">
+                        <div>
+                            <div class="font-bold text-zinc-200"># ・ ♭ を除外</div>
+                            <div class="text-xs text-zinc-400">幹音 (C,D,E,F,G,A,B) のみ</div>
+                        </div>
+                        <input type="checkbox" id="opt-exclude-accidentals" class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Exclude Open Strings -->
+                    <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-800/60 border border-zinc-700/60 cursor-pointer hover:bg-zinc-800 transition">
+                        <div>
+                            <div class="font-bold text-zinc-200">開放弦 (0フレット) を除外</div>
+                            <div class="text-xs text-zinc-400">1〜12フレットから出題</div>
+                        </div>
+                        <input type="checkbox" id="opt-exclude-open" class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+                    </label>
+                </div>
+
+                <!-- Option 3: Max Fret Range -->
+                <div class="pt-2 border-t border-zinc-800/80">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="font-bold text-zinc-200">出題フレット範囲</label>
+                        <span id="fret-range-label" class="text-xs font-bold text-amber-400">1 〜 15 フレット</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-zinc-400">最大:</span>
+                        <input type="range" id="opt-max-fret" min="5" max="15" value="15" class="flex-1 accent-amber-500 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-zinc-800 flex justify-end gap-2">
+                <button id="reset-score-btn" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold transition">
+                    スコアをリセット
+                </button>
+                <button id="apply-settings-btn" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold shadow-lg transition">
+                    設定を保存して再開
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Guitar Fretboard Trainer Logic
+         * Uses authentic 12-TET logarithmic fret spacing: d(n) = L * (1 - 2^(-n/12))
+         */
+
+        // Standard Tuning MIDI numbers from 1st string (top) to 6th string (bottom)
+        // 1: E4 (64), 2: B3 (59), 3: G3 (55), 4: D3 (50), 5: A2 (45), 6: E2 (40)
+        const STRINGS_CONFIG = [
+            { stringNum: 1, name: '1弦 (E)', openNote: 'E', openMidi: 64, thickness: 1.5, wound: false },
+            { stringNum: 2, name: '2弦 (B)', openNote: 'B', openMidi: 59, thickness: 2.0, wound: false },
+            { stringNum: 3, name: '3弦 (G)', openNote: 'G', openMidi: 55, thickness: 2.6, wound: false },
+            { stringNum: 4, name: '4弦 (D)', openNote: 'D', openMidi: 50, thickness: 3.3, wound: true  },
+            { stringNum: 5, name: '5弦 (A)', openNote: 'A', openMidi: 45, thickness: 4.0, wound: true  },
+            { stringNum: 6, name: '6弦 (E)', openNote: 'E', openMidi: 40, thickness: 4.8, wound: true  }
+        ];
+
+        // Pitch classes (0 = C, 1 = C#/Db, ..., 11 = B)
+        const PITCH_CLASSES = [
+            { natural: true,  sharp: 'C',  flat: 'C'  },
+            { natural: false, sharp: 'C#', flat: 'D♭' },
+            { natural: true,  sharp: 'D',  flat: 'D'  },
+            { natural: false, sharp: 'D#', flat: 'E♭' },
+            { natural: true,  sharp: 'E',  flat: 'E'  },
+            { natural: true,  sharp: 'F',  flat: 'F'  },
+            { natural: false, sharp: 'F#', flat: 'G♭' },
+            { natural: true,  sharp: 'G',  flat: 'G'  },
+            { natural: false, sharp: 'G#', flat: 'A♭' },
+            { natural: true,  sharp: 'A',  flat: 'A'  },
+            { natural: false, sharp: 'A#', flat: 'B♭' },
+            { natural: true,  sharp: 'B',  flat: 'B'  }
+        ];
+
+        // Fretboard Inlay positions
+        const SINGLE_INLAYS = [3, 5, 7, 9, 15];
+        const DOUBLE_INLAYS = [12];
+
+        // Application State
+        let state = {
+            selectedStrings: [2, 3, 4, 5],
+            excludeAccidentals: true,
+            excludeOpenStrings: true,
+            maxFret: 15,
+            soundEnabled: true,
+            scoreCorrect: 0,
+            scoreStreak: 0,
+            currentQuestion: null, // { stringNum, targetPitchClass, displayNote }
+            isTransitioning: false
+        };
+
+        // Tone.js Guitar Synthesizer
+        let guitarSynth = null;
+        let audioInitialized = false;
+
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                // Plucked string-like polyphonic synth
+                guitarSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: {
+                        type: "triangle"
+                    },
+                    envelope: {
+                        attack: 0.008,
+                        decay: 0.6,
+                        sustain: 0.1,
+                        release: 1.2
+                    },
+                    volume: -6
+                }).toDestination();
+                audioInitialized = true;
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
+            }
+        }
+
+        function playNoteSound(midiNumber) {
+            if (!state.soundEnabled) return;
+            initAudio();
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            if (guitarSynth) {
+                const freq = Tone.Frequency(midiNumber, "midi").toFrequency();
+                guitarSynth.triggerAttackRelease(freq, "8n");
+            }
+        }
+
+        /**
+         * Calculate realistic fret widths using physical guitar scale length formula.
+         * Fret 0 (open string tap zone) gets a fixed ergonomic width (e.g., 7.5% of total),
+         * and Frets 1..maxFret divide the remaining width proportionally to 2^(-n/12).
+         */
+        function calculateFretWidths(maxFret) {
+            const openZonePercent = 7.5; // Nut/Open string area on the left
+            const remainingPercent = 100 - openZonePercent;
+
+            // Calculate physical distances from nut for frets 1..maxFret
+            let rawWidths = [];
+            let prevPos = 0;
+            for (let f = 1; f <= maxFret; f++) {
+                const pos = 1 - Math.pow(2, -f / 12);
+                rawWidths.push(pos - prevPos);
+                prevPos = pos;
+            }
+
+            const totalRaw = rawWidths.reduce((a, b) => a + b, 0);
+            const normalizedWidths = rawWidths.map(w => (w / totalRaw) * remainingPercent);
+
+            return [openZonePercent, ...normalizedWidths];
+        }
+
+        /**
+         * Render the realistic guitar fretboard & top fret number ruler
+         */
+        function renderFretboard() {
+            const wrapper = document.getElementById('fretboard-wrapper');
+            const numbersBar = document.getElementById('fret-numbers-bar');
+            wrapper.innerHTML = '';
+            numbersBar.innerHTML = '';
+
+            const widths = calculateFretWidths(state.maxFret);
+
+            // 1. Render Top Fret Number Labels
+            widths.forEach((w, fretIndex) => {
+                const numCell = document.createElement('div');
+                numCell.style.width = `${w}%`;
+                numCell.className = 'text-center shrink-0';
+                if (fretIndex === 0) {
+                    numCell.textContent = '開放';
+                    numCell.classList.add('text-amber-500/90');
+                } else {
+                    numCell.textContent = fretIndex;
+                    if ([3, 5, 7, 9, 12, 15].includes(fretIndex)) {
+                        numCell.classList.add('text-zinc-200', 'font-extrabold');
+                    }
+                }
+                numbersBar.appendChild(numCell);
+            });
+
+            // 2. Render Inlay Dots Layer (Behind strings, inside wood)
+            const inlaysLayer = document.createElement('div');
+            inlaysLayer.className = 'absolute inset-0 flex pointer-events-none';
+            widths.forEach((w, fretIndex) => {
+                const col = document.createElement('div');
+                col.style.width = `${w}%`;
+                col.className = 'h-full relative shrink-0';
+
+                if (SINGLE_INLAYS.includes(fretIndex)) {
+                    const dot = document.createElement('div');
+                    dot.className = 'inlay-dot top-1/2 -translate-y-1/2';
+                    col.appendChild(dot);
+                } else if (DOUBLE_INLAYS.includes(fretIndex)) {
+                    const dotTop = document.createElement('div');
+                    dotTop.className = 'inlay-dot top-[28%] -translate-y-1/2';
+                    const dotBottom = document.createElement('div');
+                    dotBottom.className = 'inlay-dot top-[72%] -translate-y-1/2';
+                    col.appendChild(dotTop);
+                    col.appendChild(dotBottom);
+                }
+                inlaysLayer.appendChild(col);
+            });
+            wrapper.appendChild(inlaysLayer);
+
+            // 3. Render 6 Strings Rows (1st string at top, 6th string at bottom - standard tab/player view)
+            STRINGS_CONFIG.forEach((strCfg) => {
+                const isStringActive = state.selectedStrings.includes(strCfg.stringNum);
+
+                const row = document.createElement('div');
+                row.className = `flex-1 flex w-full relative transition-opacity duration-200 ${isStringActive ? 'opacity-100' : 'opacity-35'}`;
+                row.dataset.string = strCfg.stringNum;
+
+                // Continuous metallic string line across the whole row
+                const stringEl = document.createElement('div');
+                stringEl.id = `string-line-${strCfg.stringNum}`;
+                stringEl.className = `guitar-string ${strCfg.wound ? 'string-wound' : 'string-plain'}`;
+                stringEl.style.height = `${strCfg.thickness}px`;
+                row.appendChild(stringEl);
+
+                // Fret tap cells along this string
+                widths.forEach((w, fretIndex) => {
+                    const cell = document.createElement('div');
+                    cell.style.width = `${w}%`;
+                    cell.className = 'tap-zone h-full relative shrink-0 flex items-center justify-center';
+                    cell.dataset.string = strCfg.stringNum;
+                    cell.dataset.fret = fretIndex;
+
+                    // Subtle shading for open string zone (0 fret)
+                    if (fretIndex === 0) {
+                        cell.classList.add('bg-black/30');
+                    }
+
+                    // Fret wire or Bone nut on the right edge of the cell
+                    const wire = document.createElement('div');
+                    wire.className = fretIndex === 0 ? 'guitar-nut' : 'fret-wire';
+                    cell.appendChild(wire);
+
+                    // Left edge string number indicator inside 0-fret zone
+                    if (fretIndex === 0) {
+                        const badge = document.createElement('span');
+                        badge.textContent = strCfg.stringNum;
+                        badge.className = 'absolute left-1.5 text-[10px] font-bold text-zinc-400 bg-zinc-900/80 px-1 rounded pointer-events-none z-20';
+                        cell.appendChild(badge);
+                    }
+
+                    // Touch / Click handler
+                    cell.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        handleFretboardTap(strCfg.stringNum, fretIndex, cell);
+                    });
+
+                    row.appendChild(cell);
+                });
+
+                wrapper.appendChild(row);
+            });
+        }
+
+        /**
+         * Generate a new random question based on current filter options
+         */
+        function generateNextQuestion() {
+            state.isTransitioning = false;
+            clearMarkers();
+
+            const badge = document.getElementById('feedback-badge');
+            badge.classList.add('hidden');
+
+            // 1. Pick a random string from enabled strings
+            const stringNum = state.selectedStrings[Math.floor(Math.random() * state.selectedStrings.length)];
+            const strCfg = STRINGS_CONFIG.find(s => s.stringNum === stringNum);
+
+            // 2. Build valid candidate frets on this string
+            const minFret = state.excludeOpenStrings ? 1 : 0;
+            let validFrets = [];
+
+            for (let f = minFret; f <= state.maxFret; f++) {
+                const midi = strCfg.openMidi + f;
+                const pitchClass = midi % 12;
+                const noteInfo = PITCH_CLASSES[pitchClass];
+
+                if (state.excludeAccidentals && !noteInfo.natural) {
+                    continue;
+                }
+                validFrets.push({ fret: f, pitchClass, noteInfo });
+            }
+
+            // Fallback in case extreme settings leave no frets
+            if (validFrets.length === 0) {
+                validFrets.push({ fret: 1, pitchClass: (strCfg.openMidi + 1) % 12, noteInfo: PITCH_CLASSES[(strCfg.openMidi + 1) % 12] });
+            }
+
+            // Avoid repeating the exact same question consecutively if possible
+            let chosen = validFrets[Math.floor(Math.random() * validFrets.length)];
+            if (state.currentQuestion && validFrets.length > 1) {
+                let attempts = 0;
+                while (
+                    chosen.pitchClass === state.currentQuestion.targetPitchClass &&
+                    stringNum === state.currentQuestion.stringNum &&
+                    attempts < 10
+                ) {
+                    chosen = validFrets[Math.floor(Math.random() * validFrets.length)];
+                    attempts++;
+                }
+            }
+
+            // Format display note name (randomly show # or ♭ for accidentals)
+            let displayNote = chosen.noteInfo.sharp;
+            if (!chosen.noteInfo.natural) {
+                displayNote = Math.random() < 0.5 ? chosen.noteInfo.sharp : chosen.noteInfo.flat;
+            }
+
+            state.currentQuestion = {
+                stringNum: stringNum,
+                targetPitchClass: chosen.pitchClass,
+                displayNote: displayNote
+            };
+
+            // Update HUD
+            document.getElementById('prompt-string').textContent = `${stringNum}弦`;
+            const noteEl = document.getElementById('prompt-note');
+            noteEl.textContent = displayNote;
+            noteEl.classList.remove('text-emerald-400', 'text-rose-400');
+            noteEl.classList.add('text-white');
+        }
+
+        /**
+         * Handle user tapping a specific string & fret on the neck
+         */
+        function handleFretboardTap(tappedString, tappedFret, cellElement) {
+            if (state.isTransitioning || !state.currentQuestion) return;
+
+            const strCfg = STRINGS_CONFIG.find(s => s.stringNum === tappedString);
+            const tappedMidi = strCfg.openMidi + tappedFret;
+            const tappedPitchClass = tappedMidi % 12;
+
+            // Play sound & animate string vibration
+            playNoteSound(tappedMidi);
+            const stringLine = document.getElementById(`string-line-${tappedString}`);
+            if (stringLine) {
+                stringLine.classList.remove('vibrating');
+                void stringLine.offsetWidth; // trigger reflow
+                stringLine.classList.add('vibrating');
+            }
+
+            // Check correctness: Must match BOTH the requested string AND the target pitch class
+            // (Note: On 12-fret+ boards, e.g., 0 fret and 12 fret have the same pitch class; both are musically valid unless open string is excluded!)
+            const isOpenViolated = state.excludeOpenStrings && tappedFret === 0;
+            const isCorrectString = tappedString === state.currentQuestion.stringNum;
+            const isCorrectPitch = tappedPitchClass === state.currentQuestion.targetPitchClass;
+
+            const tappedNoteObj = PITCH_CLASSES[tappedPitchClass];
+            const tappedLabel = tappedNoteObj.natural
+                ? tappedNoteObj.sharp
+                : (state.currentQuestion.displayNote.includes('♭') ? tappedNoteObj.flat : tappedNoteObj.sharp);
+
+            if (isCorrectString && isCorrectPitch && !isOpenViolated) {
+                // CORRECT!
+                state.isTransitioning = true;
+                state.scoreCorrect++;
+                state.scoreStreak++;
+                updateScoreUI();
+
+                showMarker(cellElement, tappedLabel, true);
+                showFeedbackBadge('正解！', true);
+
+                const noteEl = document.getElementById('prompt-note');
+                noteEl.classList.remove('text-white');
+                noteEl.classList.add('text-emerald-400');
+
+                setTimeout(() => {
+                    generateNextQuestion();
+                }, 650);
+            } else {
+                // INCORRECT
+                state.scoreStreak = 0;
+                updateScoreUI();
+
+                let reason = `${tappedString}弦 ${tappedFret}F (${tappedLabel})`;
+                if (isOpenViolated) {
+                    reason = '開放弦は除外中';
+                } else if (!isCorrectString) {
+                    reason = `${tappedString}弦をタップ中`;
+                }
+
+                showMarker(cellElement, tappedLabel, false);
+                showFeedbackBadge(reason, false);
+            }
+        }
+
+        function showMarker(cell, label, isCorrect) {
+            // Remove any existing marker on this cell
+            const existing = cell.querySelector('.note-marker');
+            if (existing) existing.remove();
+
+            const marker = document.createElement('div');
+            marker.textContent = label;
+            marker.className = `note-marker w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-black shadow-lg border-2 ${
+                isCorrect
+                    ? 'bg-emerald-500 text-zinc-950 border-white shadow-emerald-500/50'
+                    : 'bg-rose-600 text-white border-rose-200 shadow-rose-600/50'
+            }`;
+            cell.appendChild(marker);
+
+            if (!isCorrect) {
+                setTimeout(() => {
+                    if (marker.parentNode) marker.remove();
+                }, 900);
+            }
+        }
+
+        function clearMarkers() {
+            document.querySelectorAll('.note-marker').forEach(el => el.remove());
+        }
+
+        function showFeedbackBadge(text, isCorrect) {
+            const badge = document.getElementById('feedback-badge');
+            badge.textContent = text;
+            badge.className = `text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full ${
+                isCorrect
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+            }`;
+            badge.classList.remove('hidden');
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-correct').textContent = state.scoreCorrect;
+            document.getElementById('score-streak').textContent = state.scoreStreak;
+        }
+
+        function updateFilterSummaryText() {
+            const sortedStrings = [...state.selectedStrings].sort((a, b) => a - b);
+            const strText = sortedStrings.length === 6
+                ? '全弦 (1〜6弦)'
+                : `${sortedStrings.join(', ')}弦`;
+            const accText = state.excludeAccidentals ? '幹音のみ (#・♭除外)' : '全音名 (#・♭含む)';
+            const minFret = state.excludeOpenStrings ? 1 : 0;
+            const fretText = `${minFret}〜${state.maxFret}フレット`;
+
+            document.getElementById('active-filters-text').textContent =
+                `出題範囲: ${strText} / ${accText} / ${fretText}`;
+        }
+
+        /**
+         * Settings Modal UI Initialization & Event Handlers
+         */
+        function initSettingsUI() {
+            const container = document.getElementById('string-checkboxes');
+            container.innerHTML = '';
+
+            // Create toggle buttons for 1st to 6th strings
+            STRINGS_CONFIG.forEach(strCfg => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.stringNum = strCfg.stringNum;
+                btn.className = 'string-toggle-btn py-2 px-1 rounded-xl border text-center font-bold text-xs transition flex flex-col items-center gap-0.5';
+                btn.innerHTML = `
+                    <span class="text-sm">${strCfg.stringNum}弦</span>
+                    <span class="text-[10px] opacity-75">${strCfg.openNote}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    btn.classList.toggle('selected');
+                    syncStringButtonStyles();
+                });
+                container.appendChild(btn);
+            });
+
+            // Max fret slider listener
+            const maxFretSlider = document.getElementById('opt-max-fret');
+            const maxFretLabel = document.getElementById('fret-range-label');
+            const openCheckbox = document.getElementById('opt-exclude-open');
+
+            function updateFretLabel() {
+                const minF = openCheckbox.checked ? 1 : 0;
+                maxFretLabel.textContent = `${minF} 〜 ${maxFretSlider.value} フレット`;
+            }
+
+            maxFretSlider.addEventListener('input', updateFretLabel);
+            openCheckbox.addEventListener('change', updateFretLabel);
+
+            // Open / Close Modal
+            document.getElementById('open-settings-btn').addEventListener('click', () => {
+                // Load current state into modal controls
+                document.querySelectorAll('.string-toggle-btn').forEach(btn => {
+                    const sNum = parseInt(btn.dataset.stringNum, 10);
+                    if (state.selectedStrings.includes(sNum)) {
+                        btn.classList.add('selected');
+                    } else {
+                        btn.classList.remove('selected');
+                    }
+                });
+                syncStringButtonStyles();
+
+                document.getElementById('opt-exclude-accidentals').checked = state.excludeAccidentals;
+                document.getElementById('opt-exclude-open').checked = state.excludeOpenStrings;
+                document.getElementById('opt-max-fret').value = state.maxFret;
+                updateFretLabel();
+
+                document.getElementById('string-error').classList.add('hidden');
+                document.getElementById('settings-modal').classList.remove('hidden');
+            });
+
+            document.getElementById('close-settings-btn').addEventListener('click', () => {
+                document.getElementById('settings-modal').classList.add('hidden');
+            });
+
+            // Apply Settings
+            document.getElementById('apply-settings-btn').addEventListener('click', () => {
+                const chosenStrings = [];
+                document.querySelectorAll('.string-toggle-btn.selected').forEach(btn => {
+                    chosenStrings.push(parseInt(btn.dataset.stringNum, 10));
+                });
+
+                if (chosenStrings.length === 0) {
+                    document.getElementById('string-error').classList.remove('hidden');
+                    return;
+                }
+
+                state.selectedStrings = chosenStrings;
+                state.excludeAccidentals = document.getElementById('opt-exclude-accidentals').checked;
+                state.excludeOpenStrings = document.getElementById('opt-exclude-open').checked;
+                state.maxFret = parseInt(document.getElementById('opt-max-fret').value, 10);
+
+                document.getElementById('settings-modal').classList.add('hidden');
+                updateFilterSummaryText();
+                renderFretboard();
+                generateNextQuestion();
+            });
+
+            // Reset Score
+            document.getElementById('reset-score-btn').addEventListener('click', () => {
+                state.scoreCorrect = 0;
+                state.scoreStreak = 0;
+                updateScoreUI();
+            });
+
+            // Sound Toggle
+            document.getElementById('sound-toggle').addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+                document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+                if (state.soundEnabled) {
+                    initAudio();
+                }
+            });
+        }
+
+        function syncStringButtonStyles() {
+            document.querySelectorAll('.string-toggle-btn').forEach(btn => {
+                if (btn.classList.contains('selected')) {
+                    btn.className = 'string-toggle-btn selected py-2 px-1 rounded-xl border border-amber-500 bg-amber-500/20 text-amber-300 text-center font-bold text-xs transition flex flex-col items-center gap-0.5 shadow-sm';
+                } else {
+                    btn.className = 'string-toggle-btn py-2 px-1 rounded-xl border border-zinc-700 bg-zinc-800/50 text-zinc-500 text-center font-bold text-xs transition flex flex-col items-center gap-0.5';
+                }
+            });
+            document.getElementById('string-error').classList.add('hidden');
+        }
+
+        // Helper presets for string selection
+        window.selectAllStrings = function(selectAll) {
+            document.querySelectorAll('.string-toggle-btn').forEach(btn => {
+                if (selectAll) btn.classList.add('selected');
+                else btn.classList.remove('selected');
+            });
+            syncStringButtonStyles();
+        };
+
+        window.selectBassStrings = function() {
+            document.querySelectorAll('.string-toggle-btn').forEach(btn => {
+                const sNum = parseInt(btn.dataset.stringNum, 10);
+                if (sNum === 5 || sNum === 6) btn.classList.add('selected');
+                else btn.classList.remove('selected');
+            });
+            syncStringButtonStyles();
+        };
+
+        /**
+         * Fullscreen management (attempts on startup and on first user interaction)
+         */
+        let autoFullscreenAttempted = false;
+
+        function enterFullscreen() {
+            const elem = document.documentElement;
+            if (document.fullscreenElement || document.webkitFullscreenElement) return;
+            try {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(() => {});
+                } else if (elem.webkitRequestFullscreen) {
+                    elem.webkitRequestFullscreen();
+                }
+            } catch (e) {
+                // Browser requires user gesture
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                enterFullscreen();
+            } else {
+                try {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function updateFullscreenIcons() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const enterIcon = document.getElementById('icon-fs-enter');
+            const exitIcon = document.getElementById('icon-fs-exit');
+            if (enterIcon && exitIcon) {
+                enterIcon.classList.toggle('hidden', isFs);
+                exitIcon.classList.toggle('hidden', !isFs);
+            }
+        }
+
+        function setupFullscreenHandlers() {
+            const fsBtn = document.getElementById('fullscreen-toggle');
+            if (fsBtn) {
+                fsBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    autoFullscreenAttempted = true;
+                    toggleFullscreen();
+                });
+            }
+
+            document.addEventListener('fullscreenchange', updateFullscreenIcons);
+            document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
+
+            // Attempt fullscreen immediately on load
+            enterFullscreen();
+
+            // Fallback: automatically enter fullscreen on first touch/click anywhere
+            const handleFirstInteraction = () => {
+                if (!autoFullscreenAttempted) {
+                    autoFullscreenAttempted = true;
+                    enterFullscreen();
+                }
+                document.removeEventListener('pointerdown', handleFirstInteraction);
+            };
+            document.addEventListener('pointerdown', handleFirstInteraction, { once: true });
+        }
+
+        // Initialize App on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initSettingsUI();
+            setupFullscreenHandlers();
+            updateFilterSummaryText();
+            renderFretboard();
+            generateNextQuestion();
+        });
+    </script>
+</body>
+</html>
