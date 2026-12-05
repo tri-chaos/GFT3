@@ -242,7 +242,7 @@
         <!-- Active Filter Summary Pill -->
         <div class="flex items-center justify-between px-1 mt-1 text-[10px] text-zinc-500">
             <div id="active-filters-text" class="truncate">
-                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜11フレット (表示: 15F)
+                出題範囲: 2, 3, 4, 5弦 / 幹音のみ (#・♭除外) / 1〜11フレット (表示: 13F)
             </div>
             <div class="hidden sm:block shrink-0 ml-2">
                 ※上のフレット番号タップで表示幅変更（暗い部分は出題範囲外）
@@ -368,7 +368,7 @@
             selectedStrings: [2, 3, 4, 5],
             excludeAccidentals: true,
             excludeOpenStrings: true,
-            displayMaxFret: 15, // Neck visual display width (5..15)
+            displayMaxFret: 13, // Neck visual display width (5..15)
             quizMaxFret: 11,    // Question generation max fret (<= displayMaxFret)
             soundEnabled: true,
             scoreCorrect: 0,
@@ -421,7 +421,7 @@
          * and Frets 1..maxFret divide the remaining width proportionally to 2^(-n/12).
          */
         function calculateFretWidths(maxFret) {
-            const openZonePercent = 7.5; // Nut/Open string area on the left
+            const openZonePercent = 3.75; // Slimmer nut/open string area on the left (half of 7.5%)
             const remainingPercent = 100 - openZonePercent;
 
             // Calculate physical distances from nut for frets 1..maxFret
@@ -598,7 +598,7 @@
                     if (fretIndex === 0) {
                         const badge = document.createElement('span');
                         badge.textContent = strCfg.stringNum;
-                        badge.className = 'absolute left-1.5 text-[10px] font-bold text-zinc-400 bg-zinc-900/80 px-1 rounded pointer-events-none z-20';
+                        badge.className = 'text-[10px] font-bold text-zinc-400 bg-zinc-900/85 px-1 rounded pointer-events-none z-20 mr-1.5';
                         cell.appendChild(badge);
                     }
 
