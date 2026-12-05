@@ -83,11 +83,9 @@
             border-radius: 50%;
             background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e4e4e7 40%, #a1a1aa 85%, #71717a 100%);
             box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.8);
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
             z-index: 5;
             pointer-events: none;
+            shrink: 0;
         }
 
         /* Guitar Strings */
@@ -231,14 +229,9 @@
 
     <!-- Main Guitar Neck Area -->
     <main class="flex-1 flex flex-col justify-center my-1.5 relative min-h-0">
-        <!-- Interactive Fret Numbers Top Bar -->
-        <div class="flex items-center w-full mb-1 gap-1">
-            <div id="fret-numbers-bar" class="flex-1 flex items-center text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
-                <!-- Dynamically populated to match exact fret proportions; tappable to change display width -->
-            </div>
-            <button id="expand-frets-btn" type="button" title="15フレットまで表示して選択" class="hidden shrink-0 px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[10px] font-bold text-amber-400 active:scale-95 transition">
-                +15F
-            </button>
+        <!-- Interactive Fret Numbers Top Bar (Matches fretboard-wrapper inner width with border-x-2) -->
+        <div id="fret-numbers-bar" class="flex items-center w-full border-x-2 border-transparent mb-1 text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
+            <!-- Dynamically populated to match exact fret proportions; tappable to change display width -->
         </div>
 
         <!-- Realistic Fretboard Container -->
@@ -452,22 +445,12 @@
         function renderFretboard() {
             const wrapper = document.getElementById('fretboard-wrapper');
             const numbersBar = document.getElementById('fret-numbers-bar');
-            const expandBtn = document.getElementById('expand-frets-btn');
             wrapper.innerHTML = '';
             numbersBar.innerHTML = '';
 
             // Ensure quizMaxFret never exceeds visible displayMaxFret
             if (state.quizMaxFret > state.displayMaxFret) {
                 state.quizMaxFret = state.displayMaxFret;
-            }
-
-            // Show "+15F" quick-expand button whenever current displayMaxFret is less than 15
-            if (expandBtn) {
-                if (state.displayMaxFret < 15) {
-                    expandBtn.classList.remove('hidden');
-                } else {
-                    expandBtn.classList.add('hidden');
-                }
             }
 
             const widths = calculateFretWidths(state.displayMaxFret);
@@ -501,7 +484,6 @@
 
                     if (isCurrentDisplayMax) {
                         numCell.classList.add('bg-zinc-700', 'text-white', 'font-black', 'border', 'border-zinc-500');
-                        numCell.title = `現在の表示幅 (${fretIndex}Fまで表示中)`;
                     } else if (isOutOfQuizRange) {
                         numCell.classList.add('text-zinc-600');
                     } else if ([3, 5, 7, 9, 12, 15].includes(fretIndex)) {
@@ -511,10 +493,24 @@
                     if (isSelectableDisplay) {
                         if (!isCurrentDisplayMax) {
                             numCell.classList.add('hover:bg-zinc-800', 'hover:text-zinc-200');
+                            numCell.title = `タップで表示を${fretIndex}フレットまでに変更`;
+                        } else if (state.displayMaxFret < 15) {
+                            numCell.title = 'タップで15フレットまで広げる';
+                        } else {
+                            numCell.title = '現在の表示幅 (15Fまで表示中)';
                         }
-                        numCell.title = `タップで表示を${fretIndex}フレットまでに変更`;
+
                         numCell.addEventListener('click', () => {
-                            if (state.displayMaxFret === fretIndex) return;
+                            // If tapping the rightmost fret while narrowed (< 15), expand back to 15F
+                            if (state.displayMaxFret === fretIndex) {
+                                if (state.displayMaxFret < 15) {
+                                    state.displayMaxFret = 15;
+                                    updateFilterSummaryText();
+                                    renderFretboard();
+                                }
+                                return;
+                            }
+
                             const prevQuizMax = state.quizMaxFret;
                             state.displayMaxFret = fretIndex;
 
@@ -538,23 +534,24 @@
                 numbersBar.appendChild(numCell);
             });
 
-            // 2. Render Inlay Dots Layer (Behind strings, inside wood)
+            // 2. Render Inlay Dots Layer (Behind strings, inside wood, centered per fret cell)
             const inlaysLayer = document.createElement('div');
             inlaysLayer.className = 'absolute inset-0 flex pointer-events-none';
             widths.forEach((w, fretIndex) => {
                 const col = document.createElement('div');
                 col.style.width = `${w}%`;
-                col.className = 'h-full relative shrink-0';
+                col.className = 'h-full relative shrink-0 flex flex-col items-center justify-center';
 
                 if (SINGLE_INLAYS.includes(fretIndex)) {
                     const dot = document.createElement('div');
-                    dot.className = 'inlay-dot top-1/2 -translate-y-1/2';
+                    dot.className = 'inlay-dot';
                     col.appendChild(dot);
                 } else if (DOUBLE_INLAYS.includes(fretIndex)) {
+                    col.className = 'h-full relative shrink-0 flex flex-col items-center justify-evenly py-3';
                     const dotTop = document.createElement('div');
-                    dotTop.className = 'inlay-dot top-[28%] -translate-y-1/2';
+                    dotTop.className = 'inlay-dot';
                     const dotBottom = document.createElement('div');
-                    dotBottom.className = 'inlay-dot top-[72%] -translate-y-1/2';
+                    dotBottom.className = 'inlay-dot';
                     col.appendChild(dotTop);
                     col.appendChild(dotBottom);
                 }
@@ -844,16 +841,6 @@
 
             maxFretSlider.addEventListener('input', updateFretLabel);
             openCheckbox.addEventListener('change', updateFretLabel);
-
-            // Quick expand to 15 frets display button in top fret bar (does NOT change quizMaxFret)
-            const expandBtn = document.getElementById('expand-frets-btn');
-            if (expandBtn) {
-                expandBtn.addEventListener('click', () => {
-                    state.displayMaxFret = 15;
-                    updateFilterSummaryText();
-                    renderFretboard();
-                });
-            }
 
             // Open / Close Modal
             document.getElementById('open-settings-btn').addEventListener('click', () => {
