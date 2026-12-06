@@ -1,11 +1,10 @@
 {
 "name": "Fretboard Pro - ギター指板音名トレーニング",
 "short_name": "FretboardPro",
-"description": "スマホ横画面でリアルなフレット幅のギターネックを直接タップして音名を当てるトレーニングアプリ",
+"description": "スマホ横画面でリアルなフレット幅のギターネックをタップして音名を覚えるトレーニングアプリ",
 "start_url": "./index.html",
-"scope": "./",
 "display": "standalone",
-"orientation": "landscape-primary",
+"orientation": "landscape",
 "background_color": "#121214",
 "theme_color": "#121214",
 "icons": [
