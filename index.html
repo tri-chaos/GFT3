@@ -165,8 +165,8 @@
 
     <!-- Top Header / HUD -->
     <header class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 sm:px-3 py-1.5 shadow-lg shrink-0 gap-2">
-        <!-- App Title, Sound Toggle & Spot Edit Toggle -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- App Title & Sound Toggle -->
+        <div class="flex items-center gap-2">
             <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
                 <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-zinc-200">FRETBOARD<span class="text-amber-500">PRO</span></h1>
@@ -179,14 +179,6 @@
                     <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clip-rule="evenodd" />
                 </svg>
             </button>
-            <!-- Quick Pin/Spot Selection Mode Toggle -->
-            <button id="spot-select-toggle" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-[11px] sm:text-xs font-bold transition active:scale-95" title="指板をタップして個別の出題場所を複数指定">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-cyan-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
-                </svg>
-                <span id="spot-select-label">場所指定</span>
-                <span id="spot-count-badge" class="hidden bg-cyan-500 text-zinc-950 text-[10px] font-black px-1.5 rounded-full">0</span>
-            </button>
         </div>
 
         <!-- Target Prompt Display (Center) -->
@@ -197,7 +189,7 @@
                 <span id="prompt-connector" class="text-xs text-zinc-500">の</span>
                 <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.2rem] text-center">C</span>
             </div>
-            <span id="feedback-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full"></span>
+            <span id="feedback-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap"></span>
         </div>
 
         <!-- Score & Settings Button -->
@@ -504,44 +496,16 @@
             } else {
                 state.customSpots.push({ stringNum, fret });
             }
-            updateSpotBadges();
-        }
-
-        function updateSpotBadges() {
-            const count = state.customSpots.length;
-            const badge = document.getElementById('spot-count-badge');
-            const toggleBtn = document.getElementById('spot-select-toggle');
-
-            if (count > 0) {
-                badge.textContent = count;
-                badge.classList.remove('hidden');
-                toggleBtn.classList.add('border-cyan-500/60', 'bg-cyan-950/50', 'text-cyan-200');
-                toggleBtn.classList.remove('border-zinc-700', 'bg-zinc-800', 'text-zinc-300');
-            } else {
-                badge.classList.add('hidden');
-                if (!state.isPickingSpots) {
-                    toggleBtn.classList.remove('border-cyan-500/60', 'bg-cyan-950/50', 'text-cyan-200');
-                    toggleBtn.classList.add('border-zinc-700', 'bg-zinc-800', 'text-zinc-300');
-                }
-            }
         }
 
         function setSpotPickingMode(active) {
             state.isPickingSpots = active;
             const banner = document.getElementById('spot-edit-banner');
-            const toggleBtn = document.getElementById('spot-select-toggle');
-            const label = document.getElementById('spot-select-label');
 
             if (active) {
                 banner.classList.remove('hidden');
-                label.textContent = '選択終了';
-                toggleBtn.classList.add('bg-cyan-600', 'text-white', 'border-cyan-400');
-                toggleBtn.classList.remove('bg-zinc-800', 'text-zinc-300');
             } else {
                 banner.classList.add('hidden');
-                label.textContent = '場所指定';
-                toggleBtn.classList.remove('bg-cyan-600', 'text-white', 'border-cyan-400');
-                updateSpotBadges();
                 updateFilterSummaryText();
                 generateNextQuestion();
             }
@@ -731,7 +695,6 @@
          * Build all valid candidate spots based on current mode, filters, or customSpots
          */
         function getCandidateSpots() {
-            // If user pinned specific spots on the fretboard, use visible pinned spots
             if (state.customSpots.length > 0) {
                 const visiblePinned = state.customSpots.filter(s => s.fret <= state.displayMaxFret);
                 const pool = visiblePinned.length > 0 ? visiblePinned : state.customSpots;
@@ -748,7 +711,6 @@
                 });
             }
 
-            // Standard filter pool
             const minFret = state.excludeOpenStrings ? 1 : 0;
             const effectiveMaxFret = Math.min(state.quizMaxFret, state.displayMaxFret);
             let candidates = [];
@@ -786,7 +748,6 @@
 
             let candidates = getCandidateSpots();
 
-            // Exclude exact previous position if multiple candidates exist
             if (state.lastQuestionPos && candidates.length > 1) {
                 const filtered = candidates.filter(
                     c => !(c.stringNum === state.lastQuestionPos.stringNum && c.fret === state.lastQuestionPos.fret)
@@ -796,22 +757,17 @@
 
             let chosen = null;
 
-            // Mode-specific selection logic
             if (state.quizMode === 'far' && state.lastQuestionPos && candidates.length > 1) {
-                // Prioritize spots far away in fret (>= 4 frets) and preferably different string
                 const farFrets = candidates.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) >= 4);
                 const farAndDiffString = farFrets.filter(c => c.stringNum !== state.lastQuestionPos.stringNum);
                 const pool = farAndDiffString.length > 0 ? farAndDiffString : (farFrets.length > 0 ? farFrets : candidates);
                 chosen = pool[Math.floor(Math.random() * pool.length)];
             } else if (state.quizMode === 'near' && state.lastQuestionPos && candidates.length > 1) {
-                // Prioritize spots clustered near previous position (<= 3 frets distance)
                 const nearFrets = candidates.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) <= 3);
                 const nearCluster = nearFrets.filter(c => Math.abs(c.stringNum - state.lastQuestionPos.stringNum) <= 2);
                 const pool = nearCluster.length > 0 ? nearCluster : (nearFrets.length > 0 ? nearFrets : candidates);
                 chosen = pool[Math.floor(Math.random() * pool.length)];
             } else {
-                // 'string' or 'tone' mode: uniform random from candidates
-                // Avoid repeating same pitchClass in 'tone' mode if possible
                 if (state.quizMode === 'tone' && state.currentQuestion) {
                     const diffPitch = candidates.filter(c => c.pitchClass !== state.currentQuestion.targetPitchClass);
                     if (diffPitch.length > 0) candidates = diffPitch;
@@ -832,13 +788,11 @@
             };
             state.lastQuestionPos = { stringNum: chosen.stringNum, fret: chosen.fret };
 
-            // Update HUD based on quizMode
             const promptStringEl = document.getElementById('prompt-string');
             const promptConnEl = document.getElementById('prompt-connector');
             const noteEl = document.getElementById('prompt-note');
 
             if (state.quizMode === 'tone') {
-                // Tone-only mode: any active string is valid!
                 promptStringEl.textContent = '音名';
                 promptStringEl.className = 'text-xs sm:text-sm font-bold text-cyan-400';
                 promptConnEl.textContent = ':';
@@ -861,7 +815,6 @@
             const tappedMidi = strCfg.openMidi + tappedFret;
             const tappedPitchClass = tappedMidi % 12;
 
-            // Play sound & animate string vibration always
             playNoteSound(tappedMidi);
             const stringLine = document.getElementById(`string-line-${tappedString}`);
             if (stringLine) {
@@ -870,7 +823,6 @@
                 stringLine.classList.add('vibrating');
             }
 
-            // If in Custom Spot Picking Mode, toggle pin and re-render
             if (state.isPickingSpots) {
                 toggleCustomSpot(tappedString, tappedFret);
                 renderFretboard();
@@ -887,27 +839,18 @@
                 ? state.customSpots.some(s => s.stringNum === tappedString)
                 : state.selectedStrings.includes(tappedString);
 
-            // Check string match (in 'tone' mode, any allowed string is accepted!)
             const isStringMatched = state.quizMode === 'tone'
                 ? isStringAllowed
                 : (tappedString === state.currentQuestion.stringNum);
 
-            // Check range / custom spot constraints
             let isRangeValid = true;
-            let rangeErrorReason = '';
-
             if (usingCustomSpots) {
                 if (!hasCustomSpot(tappedString, tappedFret)) {
                     isRangeValid = false;
-                    rangeErrorReason = '指定外の場所';
                 }
             } else {
-                if (state.excludeOpenStrings && tappedFret === 0) {
+                if ((state.excludeOpenStrings && tappedFret === 0) || tappedFret > effectiveMaxFret) {
                     isRangeValid = false;
-                    rangeErrorReason = '開放弦は除外中';
-                } else if (tappedFret > effectiveMaxFret) {
-                    isRangeValid = false;
-                    rangeErrorReason = `出題範囲外 (${effectiveMaxFret}Fまで)`;
                 }
             }
 
@@ -934,21 +877,12 @@
                     generateNextQuestion();
                 }, 600);
             } else {
-                // INCORRECT
+                // INCORRECT: Show red marker on fretboard only (do not expand header badge to avoid layout shift)
                 state.scoreStreak = 0;
                 updateScoreUI();
 
-                let reason = `${tappedString}弦 ${tappedFret}F (${tappedLabel})`;
-                if (!isRangeValid) {
-                    reason = rangeErrorReason;
-                } else if (!isStringMatched) {
-                    reason = state.quizMode === 'tone'
-                        ? `${tappedString}弦は対象外`
-                        : `${tappedString}弦をタップ中`;
-                }
-
+                document.getElementById('feedback-badge').classList.add('hidden');
                 showMarker(cellElement, tappedLabel, false);
-                showFeedbackBadge(reason, false);
             }
         }
 
@@ -979,7 +913,7 @@
         function showFeedbackBadge(text, isCorrect) {
             const badge = document.getElementById('feedback-badge');
             badge.textContent = text;
-            badge.className = `text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full ${
+            badge.className = `text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
                 isCorrect
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
@@ -1050,14 +984,9 @@
                 });
             });
 
-            // Quick Spot Select Toggle in Header
-            document.getElementById('spot-select-toggle').addEventListener('click', () => {
-                setSpotPickingMode(!state.isPickingSpots);
-            });
-
+            // Spot edit banner buttons
             document.getElementById('clear-spots-btn').addEventListener('click', () => {
                 state.customSpots = [];
-                updateSpotBadges();
                 renderFretboard();
             });
 
@@ -1074,7 +1003,6 @@
 
             document.getElementById('modal-clear-spots-btn').addEventListener('click', () => {
                 state.customSpots = [];
-                updateSpotBadges();
                 syncModalCustomSpotUI();
                 renderFretboard();
             });
@@ -1168,7 +1096,6 @@
                 }
 
                 document.getElementById('settings-modal').classList.add('hidden');
-                updateSpotBadges();
                 updateFilterSummaryText();
                 renderFretboard();
                 generateNextQuestion();
@@ -1224,7 +1151,6 @@
         window.addEventListener('DOMContentLoaded', () => {
             lockLandscapeOrientation();
             initSettingsUI();
-            updateSpotBadges();
             updateFilterSummaryText();
             renderFretboard();
             generateNextQuestion();
