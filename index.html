@@ -169,7 +169,7 @@
 
     <!-- Top Header / HUD (Compact for Landscape) -->
     <header class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5 shadow-lg shrink-0">
-        <!-- App Title, Guitar Sound, Voice & Random Toggle -->
+        <!-- App Title, Guitar Sound & Voice Toggle -->
         <div class="flex items-center gap-1.5 sm:gap-2">
             <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
@@ -191,21 +191,23 @@
                 </svg>
                 <span id="voice-toggle-label">音声</span>
             </button>
+        </div>
+
+        <!-- Target Prompt Display & Random Toggle (Center) -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="prompt-box-btn" type="button" title="タップで英語発音をリピート再生" class="prompt-box-default flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1 rounded-lg border transition-all duration-200 cursor-pointer">
+                <span class="text-xs text-zinc-400 font-semibold">問題:</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
+                    <span id="prompt-connector" class="text-xs text-zinc-500">の</span>
+                    <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center transition-colors duration-200">G</span>
+                </div>
+            </button>
             <!-- Random Mode Cycle Toggle (オフ -> 低 -> 高) -->
-            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition" title="弦・トーンのランダム出題切替（オフ / 難易度低 / 難易度高）">
+            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0" title="弦・トーンのランダム出題切替（オフ / 難易度低 / 難易度高）">
                 <span id="random-toggle-label">ランダム: オフ</span>
             </button>
         </div>
-
-        <!-- Target Prompt Display (Center - Tap to replay English voice, glows green on correct) -->
-        <button id="prompt-box-btn" type="button" title="タップで英語発音をリピート再生" class="prompt-box-default flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1 rounded-lg border transition-all duration-200 cursor-pointer">
-            <span class="text-xs text-zinc-400 font-semibold">問題:</span>
-            <div class="flex items-baseline gap-1.5">
-                <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
-                <span id="prompt-connector" class="text-xs text-zinc-500">の</span>
-                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center transition-colors duration-200">G</span>
-            </div>
-        </button>
 
         <!-- Score & Settings Button -->
         <div class="flex items-center gap-2 sm:gap-3">
@@ -1160,13 +1162,13 @@
 
             if (state.quizMode === 'near') {
                 label.textContent = 'ランダム: 低';
-                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-xs font-bold transition';
+                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-xs font-bold transition shrink-0';
             } else if (state.quizMode === 'far') {
                 label.textContent = 'ランダム: 高';
-                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/40 text-[10px] sm:text-xs font-bold transition';
+                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/40 text-[10px] sm:text-xs font-bold transition shrink-0';
             } else {
                 label.textContent = 'ランダム: オフ';
-                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition';
+                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0';
             }
         }
 
