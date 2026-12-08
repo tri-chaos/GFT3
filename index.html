@@ -204,7 +204,7 @@
                 </div>
             </button>
             <!-- Random Mode Cycle Toggle (オフ -> 低 -> 高) -->
-            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0" title="弦・トーンのランダム出題切替（オフ / 難易度低 / 難易度高）">
+            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0" title="弦・トーンのランダム出題切替（オフ / 難易度低[3区画] / 難易度高[2区画]）">
                 <span id="random-toggle-label">ランダム: オフ</span>
             </button>
         </div>
@@ -427,8 +427,8 @@
         const MODE_LABELS = {
             string: '弦指定',
             tone: 'トーン指定',
-            far: 'ランダム(高・遠距離)',
-            near: 'ランダム(低・近距離)'
+            far: 'ランダム(高・2区画交互)',
+            near: 'ランダム(低・3区画順巡回)'
         };
 
         const STRING_ORDINALS_EN = {
@@ -461,6 +461,7 @@
             currentQuestion: null, // { stringNum, targetFret, targetPitchClass, displayNote }
             lastQuestionPos: null, // { stringNum, fret } for 'far' / 'near' modes
             toneAskCounts: {}, // Track how many times each pitchClass (0-11) has been asked in random modes
+            zoneStepIndex: 0, // Sequential zone counter (0,1,2 for 3 zones in 'near'; 0,1 for 2 zones in 'far')
             isTransitioning: false
         };
 
@@ -901,6 +902,31 @@
         }
 
         /**
+         * Split candidates into N equal fret zones (numZones = 3 for 'near', 2 for 'far')
+         */
+        function getCandidatesInZone(candidates, zoneIndex, numZones) {
+            if (candidates.length === 0) return [];
+
+            // Sort candidates by fret, then stringNum to divide evenly even for customSpots
+            const sorted = [...candidates].sort((a, b) => (a.fret - b.fret) || (a.stringNum - b.stringNum));
+            const minFret = sorted[0].fret;
+            const maxFret = sorted[sorted.length - 1].fret;
+
+            if (maxFret - minFret + 1 >= numZones) {
+                const span = (maxFret - minFret + 1) / numZones;
+                const zStart = minFret + zoneIndex * span;
+                const zEnd = (zoneIndex === numZones - 1) ? (maxFret + 0.001) : (minFret + (zoneIndex + 1) * span);
+                const zoneSpots = sorted.filter(c => c.fret >= zStart && c.fret < zEnd);
+                if (zoneSpots.length > 0) return zoneSpots;
+            }
+
+            // Fallback: slice by index chunk so every zone has candidates
+            const chunkSize = Math.ceil(sorted.length / numZones);
+            const slice = sorted.slice(zoneIndex * chunkSize, (zoneIndex + 1) * chunkSize);
+            return slice.length > 0 ? slice : candidates;
+        }
+
+        /**
          * Fisher-Yates shuffle helper
          */
         function shuffleArray(arr) {
@@ -1009,36 +1035,37 @@
                 }
                 chosen = state.toneQueue.shift();
             } else {
-                // Random mode ('near' = 難易度低 / 'far' = 難易度高) - string & tone both randomized
-                let candidates = getCandidateSpots(false);
+                // Random mode:
+                // 'near' (難易度低) -> 3 zones cycled sequentially (Zone 0 -> Zone 1 -> Zone 2 -> ...)
+                // 'far'  (難易度高) -> 2 zones cycled alternately (Zone 0 <-> Zone 1)
+                const allCandidates = getCandidateSpots(false);
+                const numZones = state.quizMode === 'near' ? 3 : 2;
+                const currentZone = state.zoneStepIndex % numZones;
+                state.zoneStepIndex = (state.zoneStepIndex + 1) % numZones;
 
-                if (state.lastQuestionPos && candidates.length > 1) {
-                    const filtered = candidates.filter(
+                let zoneCandidates = getCandidatesInZone(allCandidates, currentZone, numZones);
+
+                if (state.lastQuestionPos && zoneCandidates.length > 1) {
+                    const filtered = zoneCandidates.filter(
                         c => !(c.stringNum === state.lastQuestionPos.stringNum && c.fret === state.lastQuestionPos.fret)
                     );
-                    if (filtered.length > 0) candidates = filtered;
+                    if (filtered.length > 0) zoneCandidates = filtered;
                 }
 
-                // Prioritize pitch classes (tones) that have been asked the fewest times so all tones appear evenly
+                // Prioritize pitch classes (tones) asked fewest times so all tones appear evenly
                 let minToneCount = Infinity;
-                candidates.forEach(c => {
+                zoneCandidates.forEach(c => {
                     const cnt = state.toneAskCounts[c.pitchClass] || 0;
                     if (cnt < minToneCount) minToneCount = cnt;
                 });
-                const balancedCandidates = candidates.filter(
+                const balancedCandidates = zoneCandidates.filter(
                     c => (state.toneAskCounts[c.pitchClass] || 0) <= minToneCount + 1
                 );
-                const activePool = balancedCandidates.length > 0 ? balancedCandidates : candidates;
+                const activePool = balancedCandidates.length > 0 ? balancedCandidates : zoneCandidates;
 
                 if (state.quizMode === 'far' && state.lastQuestionPos && activePool.length > 1) {
-                    const farFrets = activePool.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) >= 4);
-                    const farAndDiffString = farFrets.filter(c => c.stringNum !== state.lastQuestionPos.stringNum);
-                    const pool = farAndDiffString.length > 0 ? farAndDiffString : (farFrets.length > 0 ? farFrets : activePool);
-                    chosen = pool[Math.floor(Math.random() * pool.length)];
-                } else if (state.quizMode === 'near' && state.lastQuestionPos && activePool.length > 1) {
-                    const nearFrets = activePool.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) <= 3);
-                    const nearCluster = nearFrets.filter(c => Math.abs(c.stringNum - state.lastQuestionPos.stringNum) <= 2);
-                    const pool = nearCluster.length > 0 ? nearCluster : (nearFrets.length > 0 ? nearFrets : activePool);
+                    const diffStringPool = activePool.filter(c => c.stringNum !== state.lastQuestionPos.stringNum);
+                    const pool = diffStringPool.length > 0 ? diffStringPool : activePool;
                     chosen = pool[Math.floor(Math.random() * pool.length)];
                 } else {
                     chosen = activePool[Math.floor(Math.random() * activePool.length)];
@@ -1378,6 +1405,7 @@
                 state.stringQueue = [];
                 state.toneQueue = [];
                 state.toneAskCounts = {};
+                state.zoneStepIndex = 0;
                 if (chosenStrings.length > 0) {
                     state.selectedStrings = chosenStrings;
                 }
@@ -1396,7 +1424,7 @@
                 generateNextQuestion(true);
             });
 
-            // Random Mode Cycle Toggle (オフ -> 低 [near] -> 高 [far] -> オフ)
+            // Random Mode Cycle Toggle (オフ -> 低 [near: 3区画] -> 高 [far: 2区画] -> オフ)
             document.getElementById('random-mode-toggle').addEventListener('click', () => {
                 if (state.quizMode === 'near') {
                     state.quizMode = 'far';
@@ -1411,6 +1439,7 @@
                 state.stringQueue = [];
                 state.toneQueue = [];
                 state.toneAskCounts = {};
+                state.zoneStepIndex = 0;
                 updateRandomButtonUI();
                 updateFilterSummaryText();
                 generateNextQuestion(true);
