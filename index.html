@@ -151,13 +151,25 @@
         .vibrating {
             animation: vibrate 0.08s linear 4;
         }
+
+        /* Prompt Box Correct Glow Effect (Zero layout shift) */
+        .prompt-box-default {
+            background-color: #09090b;
+            border-color: #27272a;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+        }
+        .prompt-box-correct {
+            background-color: rgba(6, 78, 59, 0.55);
+            border-color: #10b981;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(16, 185, 129, 0.25);
+        }
     </style>
 </head>
 <body class="h-dvh w-screen flex flex-col justify-between p-2 sm:p-3 bg-zinc-950">
 
     <!-- Top Header / HUD (Compact for Landscape) -->
     <header class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5 shadow-lg shrink-0">
-        <!-- App Title, Guitar Sound & Voice Toggle -->
+        <!-- App Title, Guitar Sound, Voice & Random Toggle -->
         <div class="flex items-center gap-1.5 sm:gap-2">
             <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
@@ -180,20 +192,19 @@
                 <span id="voice-toggle-label">音声</span>
             </button>
             <!-- Random Mode Cycle Toggle (オフ -> 低 -> 高) -->
-            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition" title="ランダム出題切替（オフ / 難易度低 / 難易度高）">
+            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition" title="弦・トーンのランダム出題切替（オフ / 難易度低 / 難易度高）">
                 <span id="random-toggle-label">ランダム: オフ</span>
             </button>
         </div>
 
-        <!-- Target Prompt Display (Center - Tap to replay English voice) -->
-        <button id="prompt-box-btn" type="button" title="タップで英語発音をリピート再生" class="flex items-center gap-2 sm:gap-3 bg-zinc-950 hover:bg-zinc-900/90 active:scale-95 px-3 sm:px-4 py-1 rounded-lg border border-zinc-800 shadow-inner transition cursor-pointer">
+        <!-- Target Prompt Display (Center - Tap to replay English voice, glows green on correct) -->
+        <button id="prompt-box-btn" type="button" title="タップで英語発音をリピート再生" class="prompt-box-default flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1 rounded-lg border transition-all duration-200 cursor-pointer">
             <span class="text-xs text-zinc-400 font-semibold">問題:</span>
             <div class="flex items-baseline gap-1.5">
                 <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
                 <span id="prompt-connector" class="text-xs text-zinc-500">の</span>
-                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center">G</span>
+                <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center transition-colors duration-200">G</span>
             </div>
-            <span id="feedback-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full"></span>
         </button>
 
         <!-- Score & Settings Button -->
@@ -235,7 +246,7 @@
 
     <!-- Main Guitar Neck Area -->
     <main class="flex-1 flex flex-col justify-center my-1 relative min-h-0">
-        <!-- Fret Numbers Top Bar (Tap numbers 5-15 to change visual display width only) -->
+        <!-- Fret Numbers Top Bar -->
         <div id="fret-numbers-bar" class="flex items-center w-full border-x-2 border-transparent mb-1 text-[10px] sm:text-xs font-bold text-zinc-400 select-none">
             <!-- Dynamically populated to match exact fret proportions -->
         </div>
@@ -272,9 +283,11 @@
             </div>
 
             <div class="space-y-4 text-sm">
-                <!-- Option 0: Quiz Mode Selection -->
+                <!-- Option 0: Quiz Mode Selection (Standard Grouped Modes) -->
                 <div>
-                    <label class="font-bold text-zinc-200 block mb-2">出題方法の選択</label>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="font-bold text-zinc-200">出題方法の選択（ランダムオフ時）</label>
+                    </div>
                     <div class="grid grid-cols-2 gap-2" id="quiz-mode-buttons">
                         <button type="button" data-mode="string" class="mode-select-btn p-2.5 rounded-xl border text-left transition">
                             <div class="font-bold text-xs sm:text-sm">1. 弦指定（弦集中）</div>
@@ -283,14 +296,6 @@
                         <button type="button" data-mode="tone" class="mode-select-btn p-2.5 rounded-xl border text-left transition">
                             <div class="font-bold text-xs sm:text-sm">2. トーン指定（音名集中）</div>
                             <div class="text-[10px] sm:text-xs opacity-75 mt-0.5">選んだ複数トーンを1音ずつ各弦でまとめて出題</div>
-                        </button>
-                        <button type="button" data-mode="far" class="mode-select-btn p-2.5 rounded-xl border text-left transition">
-                            <div class="font-bold text-xs sm:text-sm">3. 離れてバラバラのトーン</div>
-                            <div class="text-[10px] sm:text-xs opacity-75 mt-0.5">前の問題から離れた弦・フレットへ移動</div>
-                        </button>
-                        <button type="button" data-mode="near" class="mode-select-btn p-2.5 rounded-xl border text-left transition">
-                            <div class="font-bold text-xs sm:text-sm">4. 近くでまとまったトーン</div>
-                            <div class="text-[10px] sm:text-xs opacity-75 mt-0.5">前の問題に近いポジション周辺で連続出題</div>
                         </button>
                     </div>
                 </div>
@@ -456,7 +461,7 @@
             isTransitioning: false
         };
 
-        let tempQuizMode = 'string';
+        let tempBaseQuizMode = 'string';
         let preferredEnglishVoice = null;
 
         /**
@@ -489,7 +494,6 @@
                 window.speechSynthesis.cancel();
 
                 const stringPart = STRING_ORDINALS_EN[stringNum] || `${stringNum} string`;
-                // Convert musical symbols (# / ♭) and make 'A' pronounce cleanly as musical note "Ay"
                 let notePart = displayNote
                     .replace('#', ' sharp')
                     .replace('♭', ' flat');
@@ -906,7 +910,7 @@
         }
 
         /**
-         * Build a queue of questions grouped by each string (e.g. all valid notes on 5th string, then 4th string, etc.)
+         * Build a queue of questions grouped by each string
          */
         function buildStringModeQueue() {
             const allSpots = getCandidateSpots(false);
@@ -927,7 +931,7 @@
         }
 
         /**
-         * Build a queue of questions grouped by each selected tone (e.g. all A's across strings, then all E's, etc.)
+         * Build a queue of questions grouped by each selected tone
          */
         function buildToneModeQueue() {
             const allSpots = getCandidateSpots(true);
@@ -948,14 +952,28 @@
         }
 
         /**
+         * Reset prompt box visual state back to default
+         */
+        function resetPromptBoxVisual() {
+            const box = document.getElementById('prompt-box-btn');
+            const noteEl = document.getElementById('prompt-note');
+            if (box) {
+                box.classList.remove('prompt-box-correct');
+                box.classList.add('prompt-box-default');
+            }
+            if (noteEl) {
+                noteEl.classList.remove('text-emerald-400', 'text-rose-400');
+                noteEl.classList.add('text-white');
+            }
+        }
+
+        /**
          * Generate a new random question based on selected quizMode
          */
         function generateNextQuestion(speakNow = true) {
             state.isTransitioning = false;
             clearMarkers();
-
-            const badge = document.getElementById('feedback-badge');
-            badge.classList.add('hidden');
+            resetPromptBoxVisual();
 
             let chosen = null;
 
@@ -988,6 +1006,7 @@
                 }
                 chosen = state.toneQueue.shift();
             } else {
+                // Random mode ('near' = 難易度低 / 'far' = 難易度高) - string & tone both randomized
                 let candidates = getCandidateSpots(false);
 
                 if (state.lastQuestionPos && candidates.length > 1) {
@@ -1032,10 +1051,7 @@
             promptStringEl.textContent = `${chosen.stringNum}弦`;
             promptStringEl.className = 'text-sm sm:text-base font-bold text-amber-400';
             promptConnEl.textContent = 'の';
-
             noteEl.textContent = displayNote;
-            noteEl.classList.remove('text-emerald-400', 'text-rose-400');
-            noteEl.classList.add('text-white');
 
             if (speakNow) {
                 speakQuestionEnglish(chosen.stringNum, displayNote);
@@ -1085,11 +1101,18 @@
                 updateScoreUI();
 
                 showMarker(cellElement, tappedLabel, true);
-                showFeedbackBadge('正解！', true);
 
+                // Glow the prompt box in emerald green without changing its size
+                const box = document.getElementById('prompt-box-btn');
                 const noteEl = document.getElementById('prompt-note');
-                noteEl.classList.remove('text-white');
-                noteEl.classList.add('text-emerald-400');
+                if (box) {
+                    box.classList.remove('prompt-box-default');
+                    box.classList.add('prompt-box-correct');
+                }
+                if (noteEl) {
+                    noteEl.classList.remove('text-white');
+                    noteEl.classList.add('text-emerald-400');
+                }
 
                 setTimeout(() => {
                     generateNextQuestion(true);
@@ -1123,17 +1146,6 @@
 
         function clearMarkers() {
             document.querySelectorAll('.note-marker').forEach(el => el.remove());
-        }
-
-        function showFeedbackBadge(text, isCorrect) {
-            const badge = document.getElementById('feedback-badge');
-            badge.textContent = text;
-            badge.className = `text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full ${
-                isCorrect
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-            }`;
-            badge.classList.remove('hidden');
         }
 
         function updateScoreUI() {
@@ -1190,7 +1202,7 @@
          */
         function syncModeButtonStyles() {
             document.querySelectorAll('.mode-select-btn').forEach(btn => {
-                if (btn.dataset.mode === tempQuizMode) {
+                if (btn.dataset.mode === tempBaseQuizMode) {
                     btn.className = 'mode-select-btn p-2.5 rounded-xl border border-amber-500 bg-amber-500/20 text-amber-200 text-left transition shadow-sm';
                 } else {
                     btn.className = 'mode-select-btn p-2.5 rounded-xl border border-zinc-700 bg-zinc-800/60 text-zinc-400 hover:bg-zinc-800 text-left transition';
@@ -1198,7 +1210,7 @@
             });
 
             const toneSection = document.getElementById('tone-selection-section');
-            if (tempQuizMode === 'tone') {
+            if (tempBaseQuizMode === 'tone') {
                 toneSection.classList.remove('hidden');
             } else {
                 toneSection.classList.add('hidden');
@@ -1217,10 +1229,10 @@
         }
 
         function initSettingsUI() {
-            // Mode buttons
+            // Mode buttons (1. 弦指定 / 2. トーン指定)
             document.querySelectorAll('.mode-select-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    tempQuizMode = btn.dataset.mode;
+                    tempBaseQuizMode = btn.dataset.mode;
                     syncModeButtonStyles();
                 });
             });
@@ -1284,7 +1296,7 @@
                     setSpotPickingMode(false);
                 }
 
-                tempQuizMode = state.quizMode;
+                tempBaseQuizMode = state.baseQuizMode;
                 syncModeButtonStyles();
                 syncModalCustomSpotUI();
 
@@ -1332,7 +1344,7 @@
                     chosenTones.push(parseInt(btn.dataset.pitchClass, 10));
                 });
 
-                if (tempQuizMode === 'tone' && chosenTones.length === 0) {
+                if (tempBaseQuizMode === 'tone' && chosenTones.length === 0) {
                     document.getElementById('tone-error').classList.remove('hidden');
                     return;
                 }
@@ -1342,10 +1354,8 @@
                     return;
                 }
 
-                state.quizMode = tempQuizMode;
-                if (tempQuizMode === 'string' || tempQuizMode === 'tone') {
-                    state.baseQuizMode = tempQuizMode;
-                }
+                state.baseQuizMode = tempBaseQuizMode;
+                state.quizMode = tempBaseQuizMode; // Switch back to selected grouped mode (Random: Off)
                 if (chosenTones.length > 0) {
                     state.selectedTones = chosenTones;
                 }
