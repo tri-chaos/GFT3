@@ -460,6 +460,7 @@
             scoreStreak: 0,
             currentQuestion: null, // { stringNum, targetFret, targetPitchClass, displayNote }
             lastQuestionPos: null, // { stringNum, fret } for 'far' / 'near' modes
+            toneAskCounts: {}, // Track how many times each pitchClass (0-11) has been asked in random modes
             isTransitioning: false
         };
 
@@ -1018,19 +1019,32 @@
                     if (filtered.length > 0) candidates = filtered;
                 }
 
-                if (state.quizMode === 'far' && state.lastQuestionPos && candidates.length > 1) {
-                    const farFrets = candidates.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) >= 4);
+                // Prioritize pitch classes (tones) that have been asked the fewest times so all tones appear evenly
+                let minToneCount = Infinity;
+                candidates.forEach(c => {
+                    const cnt = state.toneAskCounts[c.pitchClass] || 0;
+                    if (cnt < minToneCount) minToneCount = cnt;
+                });
+                const balancedCandidates = candidates.filter(
+                    c => (state.toneAskCounts[c.pitchClass] || 0) <= minToneCount + 1
+                );
+                const activePool = balancedCandidates.length > 0 ? balancedCandidates : candidates;
+
+                if (state.quizMode === 'far' && state.lastQuestionPos && activePool.length > 1) {
+                    const farFrets = activePool.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) >= 4);
                     const farAndDiffString = farFrets.filter(c => c.stringNum !== state.lastQuestionPos.stringNum);
-                    const pool = farAndDiffString.length > 0 ? farAndDiffString : (farFrets.length > 0 ? farFrets : candidates);
+                    const pool = farAndDiffString.length > 0 ? farAndDiffString : (farFrets.length > 0 ? farFrets : activePool);
                     chosen = pool[Math.floor(Math.random() * pool.length)];
-                } else if (state.quizMode === 'near' && state.lastQuestionPos && candidates.length > 1) {
-                    const nearFrets = candidates.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) <= 3);
+                } else if (state.quizMode === 'near' && state.lastQuestionPos && activePool.length > 1) {
+                    const nearFrets = activePool.filter(c => Math.abs(c.fret - state.lastQuestionPos.fret) <= 3);
                     const nearCluster = nearFrets.filter(c => Math.abs(c.stringNum - state.lastQuestionPos.stringNum) <= 2);
-                    const pool = nearCluster.length > 0 ? nearCluster : (nearFrets.length > 0 ? nearFrets : candidates);
+                    const pool = nearCluster.length > 0 ? nearCluster : (nearFrets.length > 0 ? nearFrets : activePool);
                     chosen = pool[Math.floor(Math.random() * pool.length)];
                 } else {
-                    chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                    chosen = activePool[Math.floor(Math.random() * activePool.length)];
                 }
+
+                state.toneAskCounts[chosen.pitchClass] = (state.toneAskCounts[chosen.pitchClass] || 0) + 1;
             }
 
             let displayNote = chosen.noteInfo.sharp;
@@ -1363,6 +1377,7 @@
                 }
                 state.stringQueue = [];
                 state.toneQueue = [];
+                state.toneAskCounts = {};
                 if (chosenStrings.length > 0) {
                     state.selectedStrings = chosenStrings;
                 }
@@ -1395,6 +1410,7 @@
                 }
                 state.stringQueue = [];
                 state.toneQueue = [];
+                state.toneAskCounts = {};
                 updateRandomButtonUI();
                 updateFilterSummaryText();
                 generateNextQuestion(true);
