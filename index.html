@@ -161,7 +161,7 @@
         .prompt-box-correct {
             background-color: rgba(102, 0, 0, 0.55);
             border-color: #ffd573;
-            box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(16, 185, 129, 0.25);
+            box-shadow: 0 0 16px rgba(255, 213, 115, 0.55), inset 0 0 10px rgba(255, 213, 115, 0.25);
         }
     </style>
 </head>
@@ -769,7 +769,6 @@
                 const expectedMidi = strCfg ? (strCfg.openMidi + state.currentQuestion.targetFret) : -1;
                 const midiDiff = Math.abs(detectedMidi - expectedMidi);
 
-                // Match exact target pitch & string octave (allowing natural octave harmonic tolerance)
                 const isPitchMatch = (detectedPitchClass === state.currentQuestion.targetPitchClass) &&
                     (midiDiff === 0 || midiDiff === 12);
 
@@ -824,7 +823,7 @@
             }
             if (noteEl) {
                 noteEl.classList.remove('text-white');
-                noteEl.classList.add('text-emerald-400');
+                noteEl.classList.add('text-amber-300');
             }
 
             setTimeout(() => {
@@ -1199,10 +1198,11 @@
             if (candidates.length === 0) {
                 const fallbackStr = state.selectedStrings[0] || 6;
                 const strCfg = STRINGS_CONFIG.find(s => s.stringNum === fallbackStr);
-                const pitchClass = (strCfg.openMidi + 1) % 12;
+                const fallbackFret = state.excludeOpenStrings ? 1 : 0;
+                const pitchClass = (strCfg.openMidi + fallbackFret) % 12;
                 candidates.push({
                     stringNum: fallbackStr,
-                    fret: 1,
+                    fret: fallbackFret,
                     pitchClass,
                     noteInfo: PITCH_CLASSES[pitchClass]
                 });
@@ -1271,7 +1271,11 @@
          * Build a queue of questions grouped by each selected tone
          */
         function buildToneModeQueue() {
-            const allSpots = getCandidateSpots(true);
+            const usingCustomSpots = state.customSpots.length > 0;
+            const allSpots = getCandidateSpots(true).filter(s => {
+                if (!usingCustomSpots && state.excludeOpenStrings && s.fret === 0) return false;
+                return true;
+            });
             const targetTones = state.selectedTones.length > 0 ? state.selectedTones : [9];
             const orderedTones = shuffleArray(targetTones);
             let queue = [];
@@ -1283,7 +1287,7 @@
             });
 
             if (queue.length === 0) {
-                queue = getCandidateSpots(false);
+                queue = allSpots.length > 0 ? shuffleArray(allSpots) : getCandidateSpots(false);
             }
             return queue;
         }
@@ -1299,7 +1303,7 @@
                 box.classList.add('prompt-box-default');
             }
             if (noteEl) {
-                noteEl.classList.remove('text-emerald-400', 'text-rose-400');
+                noteEl.classList.remove('text-emerald-400', 'text-amber-300', 'text-rose-400');
                 noteEl.classList.add('text-white');
             }
         }
@@ -1479,7 +1483,7 @@
 
                 showMarker(cellElement, tappedLabel, true);
 
-                // Glow the prompt box in emerald green without changing its size
+                // Glow the prompt box without changing its size
                 const box = document.getElementById('prompt-box-btn');
                 const noteEl = document.getElementById('prompt-note');
                 if (box) {
@@ -1488,7 +1492,7 @@
                 }
                 if (noteEl) {
                     noteEl.classList.remove('text-white');
-                    noteEl.classList.add('text-emerald-400');
+                    noteEl.classList.add('text-amber-300');
                 }
 
                 setTimeout(() => {
