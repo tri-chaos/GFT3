@@ -178,33 +178,33 @@
             <!-- Guitar Note Sound Toggle -->
             <button id="sound-toggle" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition" title="ギター音オン/オフ">
                 <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" />
-                </svg>
-                <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden text-zinc-500" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clip-rule="evenodd" />
-                </svg>
-            </button>
-            <!-- Native English Voice Readout Toggle -->
-            <button id="voice-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-400 border border-sky-500/30 text-[10px] sm:text-xs font-bold transition" title="英語音声読み上げオン/オフ">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <!-- Native English Voice Readout Toggle (Icon Only) -->
+            <button id="voice-toggle" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-400 border border-sky-500/30 transition" title="英語音声読み上げオン/オフ">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd" />
                 </svg>
-                <span id="voice-toggle-label">音声</span>
+            </button>
+            <!-- Guitar Microphone Pitch Detection Toggle -->
+            <button id="mic-toggle" class="relative p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 transition" title="マイク入力オン/オフ（実際のギターで回答）">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span id="mic-active-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             </button>
         </div>
 
         <!-- Target Prompt Display & Random Toggle (Center) -->
         <div class="flex items-center gap-1.5 sm:gap-2">
             <button id="prompt-box-btn" type="button" title="タップで英語発音をリピート再生" class="prompt-box-default flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1 rounded-lg border transition-all duration-200 cursor-pointer">
-                <span class="text-xs text-zinc-400 font-semibold">問題:</span>
                 <div class="flex items-baseline gap-1.5">
                     <span id="prompt-string" class="text-sm sm:text-base font-bold text-amber-400">6弦</span>
                     <span id="prompt-connector" class="text-xs text-zinc-500">の</span>
                     <span id="prompt-note" class="text-lg sm:text-2xl font-black text-white tracking-tight min-w-[2.5rem] text-center transition-colors duration-200">G</span>
                 </div>
+                <span id="mic-detected-pill" class="hidden text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">--</span>
             </button>
-            <!-- Random Mode Cycle Toggle (オフ -> 低 -> 高) -->
-            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0" title="弦・トーンのランダム出題切替（オフ / 難易度低[3区画一巡+またぎ] / 難易度高[2区画一巡+またぎ]）">
+            <!-- Random Mode Cycle Toggle (オフ -> 低 -> 中 -> 高) -->
+            <button id="random-mode-toggle" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 text-[10px] sm:text-xs font-bold transition shrink-0" title="弦・トーンのランダム出題切替（オフ / 低[3区画往復] / 中[2区画往復] / 高[全範囲ランダム]）">
                 <span id="random-toggle-label">ランダム: オフ</span>
             </button>
         </div>
@@ -378,6 +378,33 @@
                         <input type="range" id="opt-max-fret" min="5" max="15" value="11" class="flex-1 accent-amber-500 cursor-pointer">
                     </div>
                 </div>
+
+                <!-- Option 4: Microphone Sensitivity & Noise Gate -->
+                <div class="pt-2 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3 rounded-xl bg-zinc-800/60 border border-zinc-700/60">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="font-bold text-zinc-200 text-xs">マイク入力感度</label>
+                            <span id="mic-gain-label" class="text-[11px] font-mono font-bold text-amber-400">1500%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-zinc-500">50%</span>
+                            <input type="range" id="opt-mic-gain" min="0.5" max="15.0" step="0.5" value="15.0" class="flex-1 accent-amber-500 cursor-pointer">
+                            <span class="text-[10px] text-zinc-500">1500%</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-zinc-800/60 border border-zinc-700/60">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="font-bold text-zinc-200 text-xs">ノイズカット</label>
+                            <span id="noise-gate-label" class="text-[11px] font-mono font-bold text-emerald-400">標準</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-zinc-500">OFF</span>
+                            <input type="range" id="opt-noise-gate" min="0.0005" max="0.06" step="0.0005" value="0.015" class="flex-1 accent-emerald-500 cursor-pointer">
+                            <span class="text-[10px] text-zinc-500">強</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="mt-5 pt-3 border-t border-zinc-800 flex justify-end gap-2">
@@ -427,8 +454,9 @@
         const MODE_LABELS = {
             string: '弦指定',
             tone: 'トーン指定',
-            far: 'ランダム(高・2区画一巡+またぎ)',
-            near: 'ランダム(低・3区画一巡+またぎ)'
+            near: 'ランダム(低・3区画往復+またぎ)',
+            mid: 'ランダム(中・2区画往復+またぎ)',
+            far: 'ランダム(高・全区画ランダム)'
         };
 
         const STRING_ORDINALS_EN = {
@@ -443,7 +471,7 @@
         // Application State
         let state = {
             baseQuizMode: 'string', // 'string' | 'tone' (used when random is OFF)
-            quizMode: 'string', // 'string' | 'tone' | 'near' | 'far'
+            quizMode: 'string', // 'string' | 'tone' | 'near' | 'mid' | 'far'
             selectedStrings: [2, 3, 4, 5],
             selectedTones: [9], // Pitch classes (0-11), default [9] = 'A'
             stringQueue: [], // Queue of spots grouped by string
@@ -459,10 +487,14 @@
             scoreCorrect: 0,
             scoreStreak: 0,
             currentQuestion: null, // { stringNum, targetFret, targetPitchClass, displayNote }
-            lastQuestionPos: null, // { stringNum, fret } for 'far' / 'near' modes
-            currentZoneIndex: 0, // Current zone index (stays in this zone until all spots in it are completed!)
+            lastQuestionPos: null, // { stringNum, fret } for random modes
+            currentZoneIndex: 0, // Current zone index
+            zoneDirection: 1, // +1 (left to right) or -1 (right to left)
             zoneDecks: [], // Per-zone shuffled decks
             bridgeQueue: [], // Transition questions alternating between current zone and next zone before moving on
+            micEnabled: false,
+            micGain: 15.0,
+            noiseGate: 0.015,
             isTransitioning: false
         };
 
@@ -525,6 +557,274 @@
         // Tone.js Guitar Synthesizer
         let guitarSynth = null;
         let audioInitialized = false;
+
+        // Web Audio API Microphone Pitch Detection
+        let micAudioCtx = null;
+        let micAnalyser = null;
+        let micGainNode = null;
+        let micMediaStream = null;
+        let micAnimFrameId = null;
+        let micMatchFrames = 0;
+        const REQUIRED_MIC_MATCH_FRAMES = 8;
+
+        function frequencyToMidi(freq) {
+            return Math.round(12 * (Math.log2(freq / 440)) + 69);
+        }
+
+        function autoCorrelate(buffer, sampleRate) {
+            const SIZE = buffer.length;
+            let rms = 0;
+            for (let i = 0; i < SIZE; i++) {
+                const val = buffer[i];
+                rms += val * val;
+            }
+            rms = Math.sqrt(rms / SIZE);
+
+            if (rms < state.noiseGate) return { freq: -1, rms };
+
+            let r1 = 0, r2 = SIZE - 1;
+            const threshold = 0.05;
+            for (let i = 0; i < SIZE / 2; i++) {
+                if (Math.abs(buffer[i]) < threshold) { r1 = i; break; }
+            }
+            for (let i = 1; i < SIZE / 2; i++) {
+                if (Math.abs(buffer[SIZE - i]) < threshold) { r2 = SIZE - i; break; }
+            }
+
+            const trimmedBuffer = buffer.slice(r1, r2);
+            const newSize = trimmedBuffer.length;
+            if (newSize < 100) return { freq: -1, rms };
+
+            const minPeriod = Math.floor(sampleRate / 1300);
+            const maxPeriod = Math.min(newSize - 1, Math.ceil(sampleRate / 70));
+
+            const c = new Float32Array(maxPeriod + 1);
+            for (let i = 0; i <= maxPeriod; i++) {
+                let sum = 0;
+                for (let j = 0; j < newSize - i; j++) {
+                    sum += trimmedBuffer[j] * trimmedBuffer[j + i];
+                }
+                c[i] = sum;
+            }
+
+            let d = minPeriod;
+            while (d < maxPeriod && c[d] > c[d + 1]) d++;
+
+            let maxval = -1, maxpos = -1;
+            for (let i = d; i <= maxPeriod; i++) {
+                if (c[i] > maxval) {
+                    maxval = c[i];
+                    maxpos = i;
+                }
+            }
+
+            if (maxpos <= 0 || c[0] === 0 || (maxval / c[0]) < 0.32) {
+                return { freq: -1, rms };
+            }
+
+            let bestPos = maxpos;
+            const peakThreshold = maxval * 0.85;
+            for (let i = d; i < maxpos; i++) {
+                if (c[i] >= peakThreshold && c[i] >= c[i - 1] && c[i] >= c[i + 1]) {
+                    bestPos = i;
+                    break;
+                }
+            }
+
+            let T0 = bestPos;
+            if (T0 > 0 && T0 < maxPeriod) {
+                const x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
+                const a = (x1 + x3 - 2 * x2) / 2;
+                const b = (x3 - x1) / 2;
+                if (a) T0 = T0 - b / (2 * a);
+            }
+
+            return { freq: sampleRate / T0, rms };
+        }
+
+        async function startMicrophone() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('マイク非対応またはHTTPS接続が必要です');
+                }
+                micMediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                });
+
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                micAudioCtx = new AudioContextClass();
+                if (micAudioCtx.state === 'suspended') {
+                    await micAudioCtx.resume();
+                }
+
+                const source = micAudioCtx.createMediaStreamSource(micMediaStream);
+
+                // 80Hz未満の環境低周波ノイズをカットするハイパスフィルター
+                const highpassFilter = micAudioCtx.createBiquadFilter();
+                highpassFilter.type = 'highpass';
+                highpassFilter.frequency.setValueAtTime(80, micAudioCtx.currentTime);
+                highpassFilter.Q.setValueAtTime(1.2, micAudioCtx.currentTime);
+
+                micGainNode = micAudioCtx.createGain();
+                micGainNode.gain.value = state.micGain;
+
+                micAnalyser = micAudioCtx.createAnalyser();
+                micAnalyser.fftSize = 4096;
+
+                source.connect(highpassFilter);
+                highpassFilter.connect(micGainNode);
+                micGainNode.connect(micAnalyser);
+
+                state.micEnabled = true;
+                micMatchFrames = 0;
+                updateMicButtonUI();
+                detectGuitarPitchLoop();
+            } catch (err) {
+                console.warn('Microphone start failed:', err);
+                state.micEnabled = false;
+                updateMicButtonUI();
+                const filterText = document.getElementById('active-filters-text');
+                if (filterText) {
+                    filterText.textContent = `※マイク起動エラー: ${err.message || 'マイクのアクセスを許可してください'}`;
+                }
+            }
+        }
+
+        function stopMicrophone() {
+            state.micEnabled = false;
+            micMatchFrames = 0;
+            if (micAnimFrameId) {
+                cancelAnimationFrame(micAnimFrameId);
+                micAnimFrameId = null;
+            }
+            if (micMediaStream) {
+                micMediaStream.getTracks().forEach(t => t.stop());
+                micMediaStream = null;
+            }
+            if (micAudioCtx) {
+                micAudioCtx.close().catch(() => {});
+                micAudioCtx = null;
+                micGainNode = null;
+                micAnalyser = null;
+            }
+            updateMicButtonUI();
+        }
+
+        function updateMicButtonUI() {
+            const btn = document.getElementById('mic-toggle');
+            const dot = document.getElementById('mic-active-dot');
+            const pill = document.getElementById('mic-detected-pill');
+            if (!btn) return;
+
+            if (state.micEnabled) {
+                btn.className = 'relative p-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-400 border border-emerald-500/50 transition';
+                if (dot) dot.classList.remove('hidden');
+                if (pill) {
+                    pill.classList.remove('hidden');
+                    pill.textContent = '--';
+                }
+            } else {
+                btn.className = 'relative p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 transition';
+                if (dot) dot.classList.add('hidden');
+                if (pill) pill.classList.add('hidden');
+            }
+        }
+
+        function detectGuitarPitchLoop() {
+            if (!state.micEnabled || !micAnalyser || !micAudioCtx) return;
+
+            if (micAudioCtx.state === 'suspended') {
+                micAudioCtx.resume();
+            }
+
+            const buffer = new Float32Array(micAnalyser.fftSize);
+            micAnalyser.getFloatTimeDomainData(buffer);
+            const { freq } = autoCorrelate(buffer, micAudioCtx.sampleRate);
+            const pill = document.getElementById('mic-detected-pill');
+
+            if (freq >= 75 && freq <= 1200 && !state.isTransitioning && !state.isPickingSpots && state.currentQuestion) {
+                const detectedMidi = frequencyToMidi(freq);
+                const detectedPitchClass = detectedMidi % 12;
+                const noteObj = PITCH_CLASSES[detectedPitchClass];
+                const label = noteObj.natural
+                    ? noteObj.sharp
+                    : (state.currentQuestion.displayNote.includes('♭') ? noteObj.flat : noteObj.sharp);
+
+                if (pill) {
+                    pill.textContent = label;
+                    pill.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                }
+
+                const strCfg = STRINGS_CONFIG.find(s => s.stringNum === state.currentQuestion.stringNum);
+                const expectedMidi = strCfg ? (strCfg.openMidi + state.currentQuestion.targetFret) : -1;
+                const midiDiff = Math.abs(detectedMidi - expectedMidi);
+
+                // Match exact target pitch & string octave (allowing natural octave harmonic tolerance)
+                const isPitchMatch = (detectedPitchClass === state.currentQuestion.targetPitchClass) &&
+                    (midiDiff === 0 || midiDiff === 12);
+
+                if (isPitchMatch) {
+                    micMatchFrames++;
+                    if (pill) {
+                        pill.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-500/50';
+                    }
+                    if (micMatchFrames >= REQUIRED_MIC_MATCH_FRAMES) {
+                        micMatchFrames = 0;
+                        triggerCorrectAnswerFromMic();
+                    }
+                } else {
+                    micMatchFrames = Math.max(0, micMatchFrames - 1);
+                }
+            } else {
+                micMatchFrames = Math.max(0, micMatchFrames - 1);
+                if (pill && freq === -1) {
+                    pill.textContent = '--';
+                    pill.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700';
+                }
+            }
+
+            micAnimFrameId = requestAnimationFrame(detectGuitarPitchLoop);
+        }
+
+        function triggerCorrectAnswerFromMic() {
+            if (state.isTransitioning || !state.currentQuestion) return;
+            state.isTransitioning = true;
+            state.scoreCorrect++;
+            state.scoreStreak++;
+            updateScoreUI();
+
+            const { stringNum, targetFret, displayNote } = state.currentQuestion;
+            const cell = document.querySelector(`.tap-zone[data-string="${stringNum}"][data-fret="${targetFret}"]`);
+            if (cell) {
+                showMarker(cell, displayNote, true);
+            }
+
+            const stringLine = document.getElementById(`string-line-${stringNum}`);
+            if (stringLine) {
+                stringLine.classList.remove('vibrating');
+                void stringLine.offsetWidth;
+                stringLine.classList.add('vibrating');
+            }
+
+            const box = document.getElementById('prompt-box-btn');
+            const noteEl = document.getElementById('prompt-note');
+            if (box) {
+                box.classList.remove('prompt-box-default');
+                box.classList.add('prompt-box-correct');
+            }
+            if (noteEl) {
+                noteEl.classList.remove('text-white');
+                noteEl.classList.add('text-emerald-400');
+            }
+
+            setTimeout(() => {
+                generateNextQuestion(true);
+            }, 600);
+        }
 
         function initAudio() {
             if (audioInitialized) return;
@@ -906,7 +1206,7 @@
         }
 
         /**
-         * Split candidates into N equal fret zones (numZones = 3 for 'near', 2 for 'far')
+         * Split candidates into N equal fret zones (numZones = 3 for 'near', 2 for 'mid')
          */
         function getCandidatesInZone(candidates, zoneIndex, numZones) {
             if (candidates.length === 0) return [];
@@ -1003,6 +1303,7 @@
          */
         function generateNextQuestion(speakNow = true) {
             state.isTransitioning = false;
+            micMatchFrames = 0;
             clearMarkers();
             resetPromptBoxVisual();
 
@@ -1038,20 +1339,21 @@
                 chosen = state.toneQueue.shift();
             } else {
                 // Random mode:
-                // 1) Complete ALL spots in currentZone
-                // 2) Play 3 bridge questions crossing between currentZone and nextZone
-                // 3) Advance to nextZone and repeat
+                // 'near' (低) -> 3 zones ping-pong (0 -> 1 -> 2 -> 1 -> 0 ...) + 3 bridge questions
+                // 'mid'  (中) -> 2 zones ping-pong (0 -> 1 -> 0 ...) + 3 bridge questions
+                // 'far'  (高) -> 1 unified zone (all candidates shuffled as one deck)
                 const allCandidates = getCandidateSpots(false);
-                const numZones = state.quizMode === 'near' ? 3 : 2;
+                const numZones = state.quizMode === 'near' ? 3 : (state.quizMode === 'mid' ? 2 : 1);
 
                 if (!Array.isArray(state.zoneDecks) || state.zoneDecks.length !== numZones) {
                     state.zoneDecks = Array.from({ length: numZones }, () => []);
                     state.currentZoneIndex = 0;
+                    state.zoneDirection = 1;
                     state.bridgeQueue = [];
                 }
 
                 // If we have bridge questions queued between zones, serve them first
-                if (state.bridgeQueue && state.bridgeQueue.length > 0) {
+                if (numZones > 1 && state.bridgeQueue && state.bridgeQueue.length > 0) {
                     if (
                         state.lastQuestionPos &&
                         state.bridgeQueue.length > 1 &&
@@ -1065,11 +1367,13 @@
                 } else {
                     // Ensure current zone deck is populated
                     let safetyCount = 0;
-                    while ((!state.zoneDecks[state.currentZoneIndex] || state.zoneDecks[state.currentZoneIndex].length === 0) && safetyCount <= numZones) {
-                        if (safetyCount > 0) {
-                            state.currentZoneIndex = (state.currentZoneIndex + 1) % numZones;
+                    while ((!state.zoneDecks[state.currentZoneIndex] || state.zoneDecks[state.currentZoneIndex].length === 0) && safetyCount <= numZones * 2) {
+                        if (safetyCount > 0 && numZones > 1) {
+                            state.currentZoneIndex = getNextPingPongZoneIndex(numZones);
                         }
-                        const zoneSpots = getCandidatesInZone(allCandidates, state.currentZoneIndex, numZones);
+                        const zoneSpots = numZones === 1
+                            ? allCandidates
+                            : getCandidatesInZone(allCandidates, state.currentZoneIndex, numZones);
                         state.zoneDecks[state.currentZoneIndex] = shuffleArray(zoneSpots);
                         safetyCount++;
                     }
@@ -1088,10 +1392,10 @@
 
                     chosen = deck.shift();
 
-                    // Once current zone is completely finished, prepare 3 bridge questions and advance zone index
-                    if (deck.length === 0) {
+                    // Once current zone is completely finished, prepare 3 bridge questions and move to next ping-pong zone
+                    if (deck.length === 0 && numZones > 1) {
                         const prevZone = state.currentZoneIndex;
-                        const nextZone = (state.currentZoneIndex + 1) % numZones;
+                        const nextZone = getNextPingPongZoneIndex(numZones);
                         state.bridgeQueue = buildBridgeQuestions(allCandidates, prevZone, nextZone, numZones, 3);
                         state.currentZoneIndex = nextZone;
                     }
@@ -1213,8 +1517,25 @@
 
         function resetRandomZoneState() {
             state.currentZoneIndex = 0;
+            state.zoneDirection = 1;
             state.zoneDecks = [];
             state.bridgeQueue = [];
+        }
+
+        /**
+         * Advance zone index in ping-pong order: 0 -> 1 -> 2 -> 1 -> 0 -> 1 ...
+         */
+        function getNextPingPongZoneIndex(numZones) {
+            if (numZones <= 1) return 0;
+            let next = state.currentZoneIndex + state.zoneDirection;
+            if (next >= numZones) {
+                state.zoneDirection = -1;
+                next = numZones - 2;
+            } else if (next < 0) {
+                state.zoneDirection = 1;
+                next = 1;
+            }
+            return next;
         }
 
         /**
@@ -1260,6 +1581,9 @@
             if (state.quizMode === 'near') {
                 label.textContent = 'ランダム: 低';
                 btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-xs font-bold transition shrink-0';
+            } else if (state.quizMode === 'mid') {
+                label.textContent = 'ランダム: 中';
+                btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900/70 text-amber-300 border border-amber-500/40 text-[10px] sm:text-xs font-bold transition shrink-0';
             } else if (state.quizMode === 'far') {
                 label.textContent = 'ランダム: 高';
                 btn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/40 text-[10px] sm:text-xs font-bold transition shrink-0';
@@ -1390,6 +1714,34 @@
             maxFretSlider.addEventListener('input', updateFretLabel);
             openCheckbox.addEventListener('change', updateFretLabel);
 
+            const micGainSlider = document.getElementById('opt-mic-gain');
+            const micGainLabel = document.getElementById('mic-gain-label');
+            const noiseGateSlider = document.getElementById('opt-noise-gate');
+            const noiseGateLabel = document.getElementById('noise-gate-label');
+
+            function updateNoiseGateText(val) {
+                if (val <= 0.001) return 'OFF (高感度)';
+                if (val <= 0.008) return '弱';
+                if (val <= 0.02) return '標準';
+                if (val <= 0.04) return '強';
+                return '最強';
+            }
+
+            micGainSlider.addEventListener('input', () => {
+                const val = parseFloat(micGainSlider.value);
+                micGainLabel.textContent = `${Math.round(val * 100)}%`;
+                state.micGain = val;
+                if (micGainNode && micAudioCtx) {
+                    micGainNode.gain.setValueAtTime(val, micAudioCtx.currentTime);
+                }
+            });
+
+            noiseGateSlider.addEventListener('input', () => {
+                const val = parseFloat(noiseGateSlider.value);
+                noiseGateLabel.textContent = updateNoiseGateText(val);
+                state.noiseGate = val;
+            });
+
             document.getElementById('open-settings-btn').addEventListener('click', () => {
                 if (state.isPickingSpots) {
                     setSpotPickingMode(false);
@@ -1423,6 +1775,11 @@
                 document.getElementById('opt-exclude-open').checked = state.excludeOpenStrings;
                 document.getElementById('opt-max-fret').value = state.quizMaxFret;
                 updateFretLabel();
+
+                micGainSlider.value = state.micGain;
+                micGainLabel.textContent = `${Math.round(state.micGain * 100)}%`;
+                noiseGateSlider.value = state.noiseGate;
+                noiseGateLabel.textContent = updateNoiseGateText(state.noiseGate);
 
                 document.getElementById('string-error').classList.add('hidden');
                 document.getElementById('settings-modal').classList.remove('hidden');
@@ -1467,6 +1824,11 @@
                 state.excludeAccidentals = document.getElementById('opt-exclude-accidentals').checked;
                 state.excludeOpenStrings = document.getElementById('opt-exclude-open').checked;
                 state.quizMaxFret = parseInt(document.getElementById('opt-max-fret').value, 10);
+                state.micGain = parseFloat(document.getElementById('opt-mic-gain').value);
+                state.noiseGate = parseFloat(document.getElementById('opt-noise-gate').value);
+                if (micGainNode && micAudioCtx) {
+                    micGainNode.gain.setValueAtTime(state.micGain, micAudioCtx.currentTime);
+                }
 
                 if (state.quizMaxFret > state.displayMaxFret) {
                     state.displayMaxFret = state.quizMaxFret;
@@ -1479,9 +1841,11 @@
                 generateNextQuestion(true);
             });
 
-            // Random Mode Cycle Toggle (オフ -> 低 [near: 3区画一巡+またぎ] -> 高 [far: 2区画一巡+またぎ] -> オフ)
+            // Random Mode Cycle Toggle (オフ -> 低 [3区画往復] -> 中 [2区画往復] -> 高 [全区画1つ] -> オフ)
             document.getElementById('random-mode-toggle').addEventListener('click', () => {
                 if (state.quizMode === 'near') {
+                    state.quizMode = 'mid';
+                } else if (state.quizMode === 'mid') {
                     state.quizMode = 'far';
                 } else if (state.quizMode === 'far') {
                     state.quizMode = state.baseQuizMode || 'string';
@@ -1506,29 +1870,29 @@
             });
 
             // Guitar sound toggle
-            document.getElementById('sound-toggle').addEventListener('click', () => {
-                state.soundEnabled = !state.soundEnabled;
-                document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
-                document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
-                if (state.soundEnabled) {
-                    initAudio();
-                }
-            });
-
-            // English voice toggle
+            // English voice toggle (Icon Only)
             const voiceBtn = document.getElementById('voice-toggle');
             voiceBtn.addEventListener('click', () => {
                 state.voiceEnabled = !state.voiceEnabled;
                 if (state.voiceEnabled) {
-                    voiceBtn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-400 border border-sky-500/30 text-[10px] sm:text-xs font-bold transition';
+                    voiceBtn.className = 'p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-400 border border-sky-500/30 transition';
                     if (state.currentQuestion) {
                         speakQuestionEnglish(state.currentQuestion.stringNum, state.currentQuestion.displayNote);
                     }
                 } else {
-                    voiceBtn.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-500 border border-zinc-700 text-[10px] sm:text-xs font-bold transition';
+                    voiceBtn.className = 'p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-500 border border-zinc-700 transition';
                     if ('speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
                     }
+                }
+            });
+
+            // Microphone toggle (Actual guitar pitch detection)
+            document.getElementById('mic-toggle').addEventListener('click', () => {
+                if (state.micEnabled) {
+                    stopMicrophone();
+                } else {
+                    startMicrophone();
                 }
             });
 
